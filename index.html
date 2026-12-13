@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2E9A58">
+<title>Bunny Fit</title>
+<meta name="claude:search" content="Дневник калорий Bunny Fit с кроликом и морковкой: поиск продуктов во встроенной базе, тарелка из нескольких продуктов с граммами, штрихкоды, меню на день с рецептами и списком покупок. Работает без интернета, ИИ-распознавание фото только по кнопке. Оранжево-зелёный морковный стиль, похож на калорийные трекеры вроде FatSecret.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплый и дружелюбный дневник еды, без занудства
+   IDEA: морковка — зелёная ботва сверху (шапка), оранжевый корнеплод под ней (итог дня)
+   PICTURE: большое кольцо калорий дня на морковном поле, кролик с морковкой как логотип
+   COLOUR/TYPE: морковный #FF7A1A, ботва #2E9A58, тёплый белый; Nunito 900 / 600
+   LAYOUT: одна колонка под телефон: шапка, кольцо, кнопки, дневник, меню, неделя, цель, данные */
+:root{color-scheme:light dark;--bg:#FFF8F1;--card:#fff;--ink:#2A1A0E;--mut:#8B6F5C;--line:#F2E2D2;--carrot:#FF7A1A;--carrotD:#E2600A;--leaf:#2E9A58;--leafT:#2E9A58;--onLeaf:#fff;--soft:#FFEBDD;--hero:#FF7A1A}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0F2119;--card:#18301F;--ink:#F5EFE7;--mut:#A8BCA9;--line:#27432F;--carrotD:#FF9A4D;--leaf:#1C6B3C;--leafT:#6FD394;--onLeaf:#0F2119;--soft:#2A3320;--hero:#E06212}}
+:root[data-theme=dark]{--bg:#0F2119;--card:#18301F;--ink:#F5EFE7;--mut:#A8BCA9;--line:#27432F;--carrotD:#FF9A4D;--leaf:#1C6B3C;--leafT:#6FD394;--onLeaf:#0F2119;--soft:#2A3320;--hero:#E06212}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+body.lock{overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.in{max-width:560px;margin:0 auto}
+.top{background:var(--leaf);color:#fff;padding:12px max(4vw,14px)}
+.top .in{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:24px;white-space:nowrap}
+.badge{width:48px;height:48px;border-radius:50%;background:#FFE7D3;display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.18);flex:none}
+.badge svg{width:42px;height:42px}
+.datenav{display:flex;align-items:center;background:rgba(255,255,255,.18);border-radius:999px}
+.datenav button{background:none;border:0;color:#fff;min-height:44px;min-width:38px;font-weight:800;font-size:15px;padding:0 6px;white-space:nowrap}
+.datenav .arr{font-size:22px;line-height:1}
+.datenav button:disabled{opacity:.35}
+.hero{background:var(--hero);color:#fff;padding:20px max(4vw,14px) 22px;border-radius:0 0 34px 34px}
+.hero .in{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
+.ringbox{position:relative;width:150px;height:150px}
+.ring{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:13}
+.trk{stroke:rgba(255,255,255,.28)}
+.prg{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset .6s ease,stroke .3s}
+.ringtxt{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ringtxt strong{font-size:38px;font-weight:900;line-height:1}
+.ringtxt span{font-size:13px;font-weight:700;opacity:.92}
+.mac .ml{display:flex;justify-content:space-between;gap:6px;font-size:14px;font-weight:700}
+.mac b{font-weight:900;white-space:nowrap}
+.bar{height:9px;background:rgba(255,255,255,.28);border-radius:9px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:#fff;border-radius:9px;transition:width .5s ease}
+.left{grid-column:1/-1;margin:0;font-weight:800;font-size:17px;background:rgba(255,255,255,.2);border-radius:16px;padding:10px 14px;text-align:center}
+.hero.over .prg{stroke:#FFE14D}
+.hero.over .left{background:rgba(60,20,0,.25)}
+.wrap{max-width:560px;margin:0 auto;padding:20px max(4vw,14px) 40px}
+.actions{display:grid;gap:12px;margin-bottom:20px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:flex;flex-wrap:wrap;gap:8px}
+.row3 .btn{flex:1 1 auto;min-height:46px;font-size:15px;padding:0 12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:18px;min-height:50px;padding:0 16px;font-weight:800;font-size:16px;user-select:none;-webkit-user-select:none;cursor:pointer;text-align:center}
+.btn svg{width:24px;height:24px;flex:none}
+.btn.big{min-height:64px;font-size:18px;background:var(--carrot);color:#fff;box-shadow:0 6px 0 var(--carrotD);transition:transform .08s,box-shadow .08s}
+.btn.big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--carrotD)}
+.btn.ghost{background:var(--card);border:2px solid var(--line);color:var(--ink)}
+.btn.ai{border-color:var(--carrot);color:var(--carrotD)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.chip:focus-visible,.wd:focus-visible,.it-main:focus-visible,.del:focus-visible,.x:focus-visible,.datenav button:focus-visible,.qi:focus-visible{outline:3px solid var(--leafT);outline-offset:2px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:16px;margin-bottom:16px}
+h2{font-size:20px;font-weight:900;margin:0 0 8px}
+.h2row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.muted{color:var(--mut);font-size:14px;font-weight:600}
+.meal+.meal{margin-top:14px}
+.mh{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);font-weight:800;padding:2px 2px 6px;border-bottom:2px dashed var(--line)}
+.item{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.it-main{flex:1;display:flex;align-items:center;gap:12px;background:none;border:0;padding:10px 0;text-align:left;min-height:68px;border-radius:12px}
+.it-main img,.noimg{width:54px;height:54px;border-radius:16px;object-fit:cover;flex:none;background:var(--soft);display:grid;place-items:center}
+.noimg svg{width:24px;height:38px}
+.it-t{flex:1;display:flex;flex-direction:column}
+.it-t b{font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.it-t small{color:var(--mut);font-size:13px;font-weight:600}
+.it-k{font-weight:900;font-size:19px;text-align:right;white-space:nowrap;display:flex;flex-direction:column;line-height:1.1}
+.it-k small{font-size:12px;color:var(--mut);font-weight:700}
+.del{width:44px;height:44px;border:0;background:none;color:var(--mut);font-size:26px;border-radius:12px;flex:none;line-height:1}
+.empty{text-align:center;padding:4px 10px 8px;color:var(--mut);font-weight:600}
+.empty svg{width:120px;height:120px;display:block;margin:0 auto 4px}
+.empty p{margin:0}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}
+.wd{background:none;border:0;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:12px}
+.wd em{font-style:normal;font-size:11px;color:var(--mut);min-height:16px;font-weight:800}
+.col{position:relative;width:100%;max-width:34px;height:100px;background:var(--soft);border-radius:11px;overflow:hidden}
+.col i{position:absolute;left:0;right:0;bottom:0;background:var(--leafT);border-radius:11px 11px 0 0;transition:height .4s}
+.wd.ov .col i{background:var(--carrot)}
+.col b{position:absolute;left:0;right:0;border-top:2px dashed var(--mut);opacity:.55}
+.wd small{font-size:13px;font-weight:800}
+.wd.on small{color:var(--carrotD)}
+.wd.on .col{outline:2px solid var(--carrot);outline-offset:2px}
+.wd:disabled{opacity:.4}
+.fld{display:grid;gap:5px;font-size:14px;font-weight:800;color:var(--mut)}
+.fld input,.per input,.refrow input,.srch input{width:100%;min-height:50px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 14px;font-size:17px;color:var(--ink);font-weight:700}
+.fld input:focus,.per input:focus,.refrow input:focus,.srch input:focus{outline:none;border-color:var(--carrot)}
+.note{font-size:13px;color:var(--mut);margin:-8px 0 14px;text-align:center;font-weight:600}
+.foot{font-size:13px;color:var(--mut);text-align:center;margin:6px 0 0;font-weight:600}
+.scrim{position:fixed;inset:0;background:rgba(20,12,4,.5);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:28px 28px 0 0;max-height:94dvh;overflow:auto;padding:8px max(4vw,16px) calc(22px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;transform:translateY(100%);transition:transform .25s ease;display:grid;gap:12px;overscroll-behavior:contain}
+.sheet.open{transform:none}
+#sheet3{z-index:23}
+.grab{width:44px;height:5px;border-radius:5px;background:var(--line);margin:4px auto 0}
+.shhead{display:flex;justify-content:space-between;align-items:center}
+h3{margin:0;font-size:22px;font-weight:900}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);font-size:26px;line-height:1}
+.photo{position:relative;border-radius:22px;overflow:hidden;background:var(--soft);aspect-ratio:16/9}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo .rmph{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:22px}
+.scan{position:absolute;inset:0;display:grid;place-content:center;color:#fff;font-weight:900;font-size:17px;background:rgba(30,15,5,.4);text-align:center}
+.scan::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--carrot);box-shadow:0 0 18px 5px rgba(255,122,26,.85);animation:scan 1.5s ease-in-out infinite alternate}
+@keyframes scan{to{top:calc(100% - 4px)}}
+.aimsg{margin:0;background:var(--soft);border-radius:16px;padding:10px 14px;font-size:14px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:15px;white-space:nowrap}
+.chip.on{background:var(--leafT);border-color:var(--leafT);color:var(--onLeaf)}
+.res{display:flex;align-items:center;gap:14px;background:var(--hero);color:#fff;border-radius:22px;padding:14px 18px;flex-wrap:wrap}
+.res div{display:flex;align-items:baseline;gap:6px}
+.res strong{font-size:44px;font-weight:900;line-height:1}
+.res span{font-weight:800}
+.res p{margin:0;font-size:14px;font-weight:700;opacity:.95;flex:1}
+.per{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:8px}
+.per label{display:grid;gap:4px;font-size:12px;font-weight:800;color:var(--mut)}
+.per input{padding:0 8px;font-size:16px}
+.srch{position:relative;display:grid;gap:8px}
+.srch input{padding-left:44px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FF7A1A' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 14px center/20px}
+.qres{display:grid;gap:6px}
+.qres .lab{margin:2px 2px 0;font-size:13px;font-weight:800;color:var(--mut)}
+.qi{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 12px;min-height:56px}
+.qi span{display:flex;flex-direction:column}
+.qi b{font-weight:800;line-height:1.25}
+.qi small{color:var(--mut);font-size:13px;font-weight:600}
+.qi em{font-style:normal;font-size:12px;font-weight:900;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--carrotD);white-space:nowrap;flex:none}
+.qi .plus{font-size:26px;font-weight:900;color:var(--carrot);flex:none;line-height:1}
+.box{display:grid;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px}
+.boxT{margin:0;font-weight:900;font-size:15px}
+.boxT small{display:block;font-weight:600;color:var(--mut);font-size:13px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 84px 52px 36px;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}
+.prow:last-child{border-bottom:0}
+.prow b{display:block;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.prow small{display:block;color:var(--mut);font-size:12px;font-weight:600}
+.prow input{width:100%;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 6px;font-size:16px;font-weight:800;text-align:right;color:var(--ink)}
+.prow input:focus{outline:none;border-color:var(--carrot)}
+.prow .pk{text-align:right;font-weight:900;white-space:nowrap}
+.prow button{width:36px;height:40px;border:0;background:none;color:var(--mut);font-size:22px;border-radius:10px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;cursor:pointer}
+.chk input{width:24px;height:24px;accent-color:var(--leaf);margin:0;flex:none}
+.refrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.refine summary{min-height:44px;display:flex;align-items:center;font-weight:800;color:var(--carrotD);cursor:pointer;list-style:none}
+.refine summary::-webkit-details-marker{display:none}
+.calc{margin-top:12px;border-top:2px dashed var(--line);padding-top:4px}
+.calc summary{min-height:48px;display:flex;align-items:center;font-weight:900;color:var(--carrotD);cursor:pointer;list-style:none;font-size:17px}
+.calc summary::-webkit-details-marker{display:none}
+.calc summary::after{content:"›";margin-left:auto;font-size:24px;transition:transform .2s}
+.calc[open] summary::after{transform:rotate(90deg)}
+.cgrid{display:grid;gap:14px;padding:6px 0 4px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.trio input{padding:0 10px}
+.fld select{width:100%;min-height:50px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 12px;font:inherit;font-size:16px;font-weight:700;color:var(--ink)}
+.fld select:focus{outline:none;border-color:var(--carrot)}
+.norm{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--leaf);color:#fff;border-radius:22px;padding:14px 18px}
+.norm div{display:flex;align-items:baseline;gap:6px}
+.norm strong{font-size:44px;font-weight:900;line-height:1}
+.norm span{font-weight:800}
+.norm p{margin:0;font-size:14px;font-weight:700;flex:1 1 180px;opacity:.95}
+.need{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.pill{border-radius:999px;padding:7px 12px;font-weight:800;font-size:14px;background:var(--soft);white-space:nowrap}
+.pill.low{background:var(--carrot);color:#fff}
+.pill.ok{background:transparent;border:2px solid var(--leafT);color:var(--leafT);padding:5px 10px}
+.hint{margin:0 0 12px;font-weight:600}
+.recs{display:grid;gap:10px;margin-bottom:12px}
+.rec{border:2px solid var(--line);border-radius:18px;padding:12px 14px;display:grid;gap:4px}
+.rec b{font-weight:900;font-size:17px;line-height:1.3}
+.rec .pt{color:var(--mut);font-size:14px;font-weight:700}
+.rec p{margin:0;font-size:14px}
+.rec .rm{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px}
+.rec .rm span{font-weight:800;font-size:14px;white-space:nowrap}
+.rec .btn{min-height:44px;padding:0 16px;font-size:15px}
+.rt{margin:0;font-size:24px;font-weight:900;line-height:1.2}
+.sheet h4{margin:6px 0 0;font-size:17px;font-weight:900}
+.kb{background:var(--soft);border-radius:14px;padding:10px 14px;font-weight:700}
+.kb b{font-size:22px;font-weight:900}
+.kb small{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-top:4px}
+.ing,.shop,.mylist{list-style:none;margin:0;padding:0;display:grid}
+.ing li,.shop label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ing small,.shop small{display:block;color:var(--mut);font-size:13px;font-weight:600}
+.ing b,.shop b{white-space:nowrap;font-weight:800;text-align:right}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start}
+.steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--carrot);color:#fff;font-weight:900;display:grid;place-items:center}
+.shop label{cursor:pointer;min-height:54px}
+.shop input{width:24px;height:24px;accent-color:var(--leaf);flex:none;margin:0}
+.shop span{flex:1}
+.shop input:checked~span,.shop input:checked~b{text-decoration:line-through;opacity:.5}
+.pbtns{display:grid;gap:10px}
+.shop>li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+.shop>li>label{flex:1;border-bottom:0}
+.homeb{flex:none;min-height:40px;min-width:64px;padding:0 10px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:13px;color:var(--leafT)}
+.homeb.back{color:var(--carrotD)}
+.homeb:focus-visible{outline:3px solid var(--leafT);outline-offset:2px}
+.athome>li{padding:8px 0;justify-content:space-between}
+.athome>li>span{opacity:.75}
+.athome small{display:block;color:var(--mut);font-size:13px;font-weight:600}
+.mylist li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+.mylist li:last-child{border-bottom:0}
+.mylist span{display:flex;flex-direction:column}
+.mylist b{font-weight:800}
+.mylist small{color:var(--mut);font-size:13px;font-weight:600}
+.cam{position:relative;border-radius:22px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .aim{position:absolute;left:12%;right:12%;top:35%;bottom:35%;border:3px solid var(--carrot);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2A1A0E;color:#fff;border-radius:16px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;z-index:30;width:max-content;max-width:calc(100% - 24px);box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:700}
+.toast button{background:none;border:0;color:#FFB27A;font-weight:900;min-height:42px;padding:0 10px}
+@media(max-width:370px){.hero .in{grid-template-columns:118px minmax(0,1fr);gap:12px}.ringbox{width:118px;height:118px}.ringtxt strong{font-size:29px}.brand{font-size:20px}.badge{width:40px;height:40px}.badge svg{width:35px;height:35px}.per{grid-template-columns:1fr 1fr}.prow{grid-template-columns:minmax(0,1fr) 72px 46px 32px}}
+@media(prefers-reduced-motion:reduce){.scan::before{display:none}.sheet,.bar i,.prg,.col i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="brand"><span class="badge"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#bunny"/></svg></span>Bunny Fit</div>
+  <nav class="datenav" aria-label="День">
+    <button id="prev" class="arr" aria-label="Предыдущий день">‹</button>
+    <button id="dlabel" aria-label="Перейти к сегодня">Сегодня</button>
+    <button id="next" class="arr" aria-label="Следующий день">›</button>
+  </nav>
+</div></header>
+
+<section class="hero" id="hero"><div class="in">
+  <div class="ringbox">
+    <svg class="ring" viewBox="0 0 140 140" aria-hidden="true"><circle class="trk" cx="70" cy="70" r="58"/><circle class="prg" id="prg" cx="70" cy="70" r="58"/></svg>
+    <div class="ringtxt"><strong id="eaten">0</strong><span id="ofgoal">из 2000 ккал</span></div>
+  </div>
+  <div id="macros"></div>
+  <p class="left" id="left">Осталось 2000 ккал</p>
+</div></section>
+
+<main class="wrap">
+  <div class="actions">
+    <button class="btn big" id="addBtnMain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Добавить еду</button>
+    <div class="row2">
+      <label for="cam" class="btn ghost" tabindex="0" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>Фото</label>
+      <button class="btn ghost" id="bcMain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12"/></svg>Штрихкод</button>
+    </div>
+    <input type="file" id="cam" accept="image/*" hidden>
+  </div>
+  <p class="note" id="note" hidden></p>
+
+  <section class="card" id="recCard">
+    <div class="h2row"><h2>Что съесть сегодня</h2><span class="muted" id="recLeft"></span></div>
+    <div class="need" id="need"></div>
+    <p class="hint" id="hint"></p>
+    <div class="recs" id="recs"></div>
+    <button class="btn ghost" id="recBtn">Другие варианты</button>
+    <details class="calc"><summary>Что я не ем</summary>
+      <label class="fld" style="padding:6px 0 4px"><span>Кролик не будет это предлагать</span><input id="avoid" placeholder="Например: рыба, молочное, свинина" maxlength="120"></label>
+    </details>
+  </section>
+
+  <section class="card"><h2 id="dtitle">Дневник</h2><div id="diary"></div></section>
+
+  <section class="card" id="planCard">
+    <div class="h2row"><h2 id="planTitle">Меню на завтра</h2><span class="muted" id="planSum"></span></div>
+    <div class="chips" id="planDays" hidden style="margin:4px 0 12px"></div>
+    <div class="chips" id="planServ" hidden style="margin:0 0 12px"></div>
+    <p class="hint" id="planHint">Кролик соберёт простое меню на день под твою цель из своей книги рецептов — недорогие продукты Kaufland, рецепты и список покупок.</p>
+    <div class="recs" id="plan"></div>
+    <div class="fld" id="planMealsBox" style="margin-bottom:12px"><span>Приёмы пищи в меню</span><div class="chips" id="planMeals"></div><small class="muted" id="planSplit" style="font-size:13px"></small></div>
+    <div class="pbtns"><button class="btn ghost" id="shopBtn" hidden>Список покупок</button><button class="btn big" id="planBtn">Составить меню на завтра</button></div>
+  </section>
+
+  <section class="card">
+    <div class="h2row"><h2>Неделя</h2><span class="muted" id="avg"></span></div>
+    <div class="week" id="week"></div>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">Пунктир — твоя цель на день. Нажми на столбик, чтобы открыть день.</p>
+  </section>
+
+  <section class="card">
+    <h2>Цель</h2>
+    <label class="fld"><span>Калорий в день</span><input id="goal" type="number" inputmode="numeric" min="800" max="6000" step="50" value="2000"></label>
+    <details class="calc" id="calc"><summary>Рассчитать мою норму</summary>
+      <div class="cgrid">
+        <div class="fld"><span>Пол</span><div class="chips" id="csex"></div></div>
+        <div class="trio">
+          <label class="fld"><span>Возраст</span><input id="cage" type="number" inputmode="numeric" min="14" max="100" placeholder="лет"></label>
+          <label class="fld"><span>Рост, см</span><input id="chei" type="number" inputmode="decimal" min="120" max="230" placeholder="см"></label>
+          <label class="fld"><span>Вес, кг</span><input id="cwei" type="number" inputmode="decimal" min="35" max="300" placeholder="кг"></label>
+        </div>
+        <label class="fld"><span>Активность</span><select id="cact"></select></label>
+        <div class="fld"><span>Чего хочешь</span><div class="chips" id="caim"></div></div>
+        <div class="norm"><div><strong id="nk">—</strong><span>ккал в день</span></div><p id="nd">Заполни возраст, рост и вес</p></div>
+        <button class="btn big" id="apply" disabled>Сделать это целью</button>
+        <p class="muted" style="margin:0;font-size:13px">Расчёт по формуле Миффлина — Сан Жеора, это средняя оценка. При похудении норма не опускается ниже обмена веществ в покое. При болезнях, беременности или серьёзных целях лучше свериться с врачом.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Мои продукты и данные</h2>
+    <p class="muted" id="dataWhere" style="margin:0 0 10px"></p>
+    <details class="calc" style="margin-top:0;border-top:0"><summary id="myTitle">Мои продукты и блюда</summary>
+      <ul class="mylist" id="mylist"></ul>
+    </details>
+    <div class="row2" style="margin-top:10px"><button class="btn ghost" id="expBtn">Сохранить копию</button><label for="impFile" class="btn ghost" tabindex="0" id="impBtn">Загрузить копию</label></div>
+    <input type="file" id="impFile" accept=".json,application/json" hidden>
+  </section>
+  <p class="foot">Калории — средние значения из встроенной базы. Для продуктов в упаковке точнее штрихкод или цифры с этикетки.</p>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden>
+  <div class="grab"></div>
+  <div class="shhead"><h3 id="shTitle">Новая еда</h3><button class="x" id="shClose" aria-label="Закрыть">×</button></div>
+  <div class="photo" id="photo" hidden><img id="pimg" alt="Фото еды"><button class="rmph" id="rmph" aria-label="Убрать фото">×</button><div class="scan" id="scan" hidden><span id="scanTxt">Распознаю еду…</span></div></div>
+  <p class="aimsg" id="aimsg" hidden></p>
+  <div class="srch"><input id="q" type="search" placeholder="Найти: гречка, курица, Quark…" autocomplete="off" enterkeyhint="search" aria-label="Поиск продукта"><div class="qres" id="qres"></div></div>
+  <div class="row3"><button class="btn ghost" id="bcBtn">Штрихкод</button><button class="btn ghost" id="lblBtn">По этикетке</button><button class="btn ghost ai" id="aiBtn">Спросить кролика</button></div>
+  <div class="box" id="lbl" hidden>
+    <p class="boxT">Свой продукт<small>Перепиши цифры на 100 г с упаковки</small></p>
+    <label class="fld"><span>Название</span><input id="lname" maxlength="60" placeholder="Например: Skyr Vanille"></label>
+    <div class="per">
+      <label>Ккал<input id="k100" type="number" inputmode="decimal" min="0"></label>
+      <label>Белки<input id="p100" type="number" inputmode="decimal" min="0"></label>
+      <label>Жиры<input id="f100" type="number" inputmode="decimal" min="0"></label>
+      <label>Углев.<input id="c100" type="number" inputmode="decimal" min="0"></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="lkeep" checked> Запомнить в «Мои продукты»</label>
+    <button class="btn big" id="laddBtn">Положить на тарелку</button>
+  </div>
+  <div class="box" id="plateBox">
+    <p class="boxT">На тарелке<small id="plateSub">Найди продукт выше и впиши граммы</small></p>
+    <div id="plate"></div>
+  </div>
+  <div class="res"><div><strong id="rk">—</strong><span>ккал</span></div><p id="rm"></p></div>
+  <label class="fld"><span>Название записи</span><input id="fname" placeholder="Например, гречка с курицей" autocomplete="off" maxlength="80"></label>
+  <div class="chips" id="meals"></div>
+  <label class="chk" id="dishRow"><input type="checkbox" id="saveDish"> Запомнить как моё блюдо</label>
+  <details class="refine" id="refine" hidden><summary>Кролик ошибся? Уточнить</summary>
+    <div class="refrow"><input id="extra" placeholder="Например: жарено на масле" maxlength="160"><button class="btn ghost" id="reask">Пересчитать</button></div>
+  </details>
+  <button class="btn big" id="save" disabled>Добавить в дневник</button>
+</div>
+
+<div class="sheet" id="sheet3" role="dialog" aria-modal="true" aria-labelledby="s3Title" hidden>
+  <div class="grab"></div>
+  <div class="shhead"><h3 id="s3Title">Штрихкод</h3><button class="x" id="s3Close" aria-label="Закрыть">×</button></div>
+  <div class="cam" id="camBox" hidden><video id="vid" playsinline muted></video><div class="aim"></div></div>
+  <p class="aimsg" id="bcMsg"></p>
+  <div class="refrow"><input id="bcIn" inputmode="numeric" placeholder="Цифры под штрихкодом" maxlength="14" enterkeyhint="search"><button class="btn ghost" id="bcFind">Найти</button></div>
+</div>
+
+<div class="sheet" id="sheet2" role="dialog" aria-modal="true" aria-labelledby="s2Title" hidden>
+  <div class="grab"></div>
+  <div class="shhead"><h3 id="s2Title"></h3><button class="x" id="s2Close" aria-label="Закрыть">×</button></div>
+  <div id="s2body" class="cgrid"></div>
+</div>
+
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo" hidden>Вернуть</button></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="carrot" viewBox="0 0 40 64">
+  <path d="M20 21C14 11 14 4 17 0c2 7 4 12 3 21zM20 21c4-10 10-14 14-14-2 6-7 11-14 14zM20 21C15 14 9 11 5 12c3 5 8 8 15 9z" fill="#2E9A58"/>
+  <path d="M9 23q11-8 22 0L22 61q-2 4-4 0z" fill="#FF7A1A" stroke="#3B2414" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M13 31h5M22 38h5M15 46h4M21 53h3" stroke="#C9500A" stroke-width="2" stroke-linecap="round"/>
+</symbol>
+<symbol id="bunny" viewBox="0 0 100 100">
+  <g stroke="#3B2414" stroke-width="2.4" fill="#fff">
+    <ellipse cx="37" cy="25" rx="9" ry="21" transform="rotate(-10 37 25)"/>
+    <ellipse cx="62" cy="27" rx="9" ry="21" transform="rotate(16 62 27)"/>
+  </g>
+  <ellipse cx="37" cy="27" rx="4.2" ry="14" transform="rotate(-10 37 27)" fill="#FFB0C0"/>
+  <ellipse cx="62" cy="29" rx="4.2" ry="14" transform="rotate(16 62 29)" fill="#FFB0C0"/>
+  <ellipse cx="49" cy="59" rx="26" ry="22" fill="#fff" stroke="#3B2414" stroke-width="2.4"/>
+  <circle cx="36" cy="64" r="4.5" fill="#FFC2CE"/><circle cx="62" cy="64" r="4.5" fill="#FFC2CE"/>
+  <circle cx="40" cy="55" r="3.4" fill="#3B2414"/><circle cx="58" cy="55" r="3.4" fill="#3B2414"/>
+  <circle cx="41.2" cy="53.8" r="1.1" fill="#fff"/><circle cx="59.2" cy="53.8" r="1.1" fill="#fff"/>
+  <path d="M46.5 61.5h5L49 64.5z" fill="#FF7FA0" stroke="#3B2414" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M49 64.5v2.5M45 67q2 2.5 4 0q2 2.5 4 0" fill="none" stroke="#3B2414" stroke-width="1.6" stroke-linecap="round"/>
+  <use href="#carrot" x="-13" y="-21" width="26" height="42" transform="translate(70 79) rotate(52)"/>
+  <g fill="#fff" stroke="#3B2414" stroke-width="2.2"><ellipse cx="61" cy="84" rx="5.5" ry="4.5"/><ellipse cx="74" cy="75" rx="5.5" ry="4.5"/></g>
+</symbol>
+</defs></svg>
+
+<script>
+{
+// Встроенная база продуктов: название;ккал;белки;жиры;углеводы на 100 г;вес 1 шт (г);слова для поиска
+const FOOD_SRC=`Гречка варёная;110;4.2;1.1;21.3;;каша buchweizen
+Гречка сухая;313;12.6;3.3;62.1;;крупа buchweizen
+Рис белый варёный;130;2.7;0.3;28.2;;reis
+Рис сухой;344;6.7;0.7;78.9;;reis крупа langkornreis
+Рис бурый варёный;112;2.6;0.9;23.5;;reis vollkornreis
+Овсянка на воде;88;3;1.7;15;;каша haferflocken porridge
+Овсянка на молоке;105;4;3;15;;каша haferflocken porridge
+Овсяные хлопья сухие;370;13.5;7;59;;овсянка haferflocken
+Макароны варёные;131;5;1.1;25;;паста спагетти nudeln pasta spaghetti
+Макароны сухие;350;12;1.5;71;;паста спагетти nudeln pasta
+Макароны цельнозерновые варёные;124;5.3;1.4;24;;паста vollkorn nudeln
+Картофель сырой;77;2;0.1;17;;картошка kartoffeln
+Картофель варёный;82;2;0.4;17;;картошка kartoffeln salzkartoffeln
+Картофельное пюре;106;2.2;4.2;14.7;;картошка пюре kartoffelpüree
+Картофель жареный;192;2.8;9.5;23.4;;картошка bratkartoffeln
+Картофель запечённый;93;2.5;0.1;21;;картошка ofenkartoffel
+Картофель фри;312;3.4;15;41;;картошка pommes fries
+Булгур варёный;83;3.1;0.2;18.6;;bulgur
+Булгур сухой;342;12.3;1.3;75.9;;bulgur крупа
+Кускус варёный;112;3.8;0.2;23.2;;couscous
+Кускус сухой;376;12.8;0.6;77.4;;couscous крупа
+Перловка варёная;123;2.3;0.4;28;;каша graupen
+Пшено варёное;119;3.5;1;23;;каша hirse
+Киноа варёная;120;4.4;1.9;21.3;;quinoa
+Чечевица красная сухая;330;24;1.5;56;;linsen rote
+Чечевица варёная;116;9;0.4;20;;linsen
+Нут консервированный;125;7;2.6;17;;kichererbsen
+Фасоль красная консервированная;100;6.5;0.5;16;;kidneybohnen бобы
+Фасоль в томатном соусе;90;5;0.5;15;;baked beans бобы
+Горошек зелёный замороженный;75;5;0.4;12;;erbsen горох
+Горошек зелёный консервированный;55;3.5;0.4;8.5;;erbsen горох
+Кукуруза консервированная;80;2.6;1.2;14;;mais
+Манная каша на молоке;98;3;3.2;15;;манка grieß
+Хлеб пшеничный тостовый;265;8;3.5;49;25;тост toast toastbrot buttertoast
+Хлеб ржаной;220;6.5;1.2;43;30;roggenbrot
+Хлеб цельнозерновой;247;10;3.4;41;35;vollkornbrot
+Булочка пшеничная;270;9;2;52;55;brötchen семмель
+Багет;275;9;1.5;55;;baguette
+Лаваш;275;9;1;56;;fladenbrot
+Тортилья пшеничная;310;8;7.5;51;60;wrap tortilla лепёшка
+Хлебцы хрустящие;370;10;2.5;72;10;knäckebrot
+Брецель;340;9;3;68;80;brezel
+Круассан;406;8;21;45;60;croissant
+Блины;233;6;12;26;50;блинчики pfannkuchen
+Сырники;220;15;9;19;60;
+Пельмени варёные;248;11;12;24;12;пельмени tortellini
+Вареники с картошкой;150;4;3.5;26;15;
+Пицца маргарита;250;10;9;31;;pizza
+Пицца салями;275;11;12;29;;pizza
+Куриная грудка сырая;110;23;1.2;0;;курица филе hähnchenbrust hähnchenbrustfilet
+Куриная грудка варёная;137;29.8;1.8;0;;курица филе
+Куриная грудка жареная;165;30;4.5;0;;курица филе
+Куриное бедро без кожи сырое;121;19.7;4.1;0;;курица hähnchenschenkel oberschenkel
+Куриное бедро запечённое;180;24;9;0;;курица hähnchenschenkel
+Куриное бедро с кожей запечённое;230;22;15.5;0;;курица
+Куриные крылья запечённые;240;20;17.5;0;;курица chicken wings flügel
+Окорочок запечённый;210;21;14;0;;курица
+Куриный фарш;143;17.5;8;0;;hähnchenhack
+Куриные наггетсы;290;15;18;17;18;nuggets
+Индейка филе сырое;115;24;1.5;0;;pute putenbrust
+Индейка запечённая;150;29;3;0;;pute
+Говядина тушёная;220;28;12;0;;rind rindfleisch
+Говяжий фарш сырой;250;17;20;0;;hackfleisch rinderhack
+Фарш смешанный сырой;265;17;22;0;;свинина говядина hackfleisch gemischt
+Свинина (шницель) сырая;140;22;5.5;0;;schwein schweineschnitzel
+Свиная отбивная жареная;235;27;14;0;;свинина kotelett
+Свиная шея жареная;300;24;22;0;;свинина nacken
+Шницель в панировке;270;19;15;14;;schnitzel свинина
+Котлета жареная;260;15;18;10;80;котлеты frikadelle bulette
+Тефтели в соусе;160;10;9;9;;köttbullar
+Печень говяжья жареная;200;23;9;4;;leber
+Колбаса варёная;255;13;22;1.5;;докторская fleischwurst lyoner
+Сосиски;260;12;23;1.5;50;wiener würstchen
+Колбаски жареные (братвурст);300;14;26;1;100;bratwurst
+Салями;450;22;40;1;;salami колбаса
+Ветчина;120;18;4;1;;schinken kochschinken
+Бекон;460;14;45;0;;speck bacon
+Шашлык свиной;320;22;25;0;;свинина
+Дёнер (шаурма);215;11;9;23;;döner шаверма
+Тунец в собственном соку;110;24;1;0;;thunfisch консервы
+Тунец в масле;190;24;10;0;;thunfisch консервы
+Лосось сырой;200;20;13;0;;lachs сёмга рыба
+Лосось запечённый;210;22;13;0;;lachs сёмга рыба
+Лосось слабосолёный;200;21;12.5;0;;lachs räucherlachs рыба
+Форель запечённая;190;24;10;0;;forelle рыба
+Минтай филе сырое;72;16;0.9;0;;seelachs alaska рыба
+Треска запечённая;90;19;1;0;;kabeljau минтай рыба
+Рыбные палочки;210;12;9;20;25;fischstäbchen рыба
+Скумбрия копчёная;220;20;15;0;;makrele рыба
+Сельдь солёная;220;17;17;0;;hering селёдка рыба
+Креветки варёные;100;21;1.5;0;;garnelen
+Крабовые палочки;95;6.5;1;15;17;surimi
+Яйцо куриное;143;12.6;9.5;0.7;55;яйца ei eier
+Яйцо варёное;155;12.6;10.6;1.1;55;яйца ei eier
+Яичница;196;13.6;15;0.8;50;яйцо жареное spiegelei
+Омлет;154;10;12;1.5;;яйца rührei
+Молоко 1,5%;47;3.4;1.5;4.8;;milch
+Молоко 3,5%;64;3.3;3.5;4.8;;milch vollmilch
+Кефир 2,5%;53;3;2.5;4;;kefir
+Йогурт натуральный 1,5%;50;4.3;1.5;5;;naturjoghurt
+Йогурт натуральный 3,5%;65;3.8;3.5;4.5;;naturjoghurt
+Греческий йогурт 10%;130;4;10;4;;griechischer joghurt
+Скир;65;11;0.2;4;;skyr
+Йогурт фруктовый;95;3.3;2.5;14;;fruchtjoghurt
+Творог обезжиренный;67;12;0.2;4;;кварк quark magerquark speisequark
+Творог 5%;121;17;5;1.8;;quark
+Творог 9%;159;16;9;2;;quark
+Творог зернёный;98;12;4.3;2.6;;hüttenkäse körniger frischkäse cottage
+Сметана 20%;204;2.8;20;3.2;;schmand saure sahne
+Сливки 30%;290;2.4;30;3;;sahne
+Сыр гауда;356;25;27;0.5;20;сыр твёрдый gouda käse
+Сыр эмменталь;380;28;30;0;;сыр emmentaler käse
+Моцарелла;250;18;19;1;;сыр mozzarella
+Фета;265;14;21;1.5;;сыр брынза feta hirtenkäse
+Сыр плавленый;280;14;22;6;;schmelzkäse
+Сливочный сыр;250;5.5;24;3;;frischkäse philadelphia
+Масло сливочное;740;0.5;82;0.8;;butter
+Мороженое пломбир;230;3.5;15;20;;eis
+Огурец;15;0.7;0.1;3;;gurke salatgurke
+Огурцы маринованные;15;0.5;0;2.5;;gewürzgurken солёные
+Помидор;20;0.9;0.2;3.9;120;томат tomate tomaten
+Помидоры черри;18;0.9;0.2;3.9;15;томат cherrytomaten
+Перец болгарский;27;1;0.3;5.3;150;паприка paprika
+Морковь;35;0.9;0.2;8;80;karotte möhre karotten
+Капуста белокочанная;27;1.3;0.1;5.8;;weißkohl kohl
+Капуста квашеная;19;1;0.2;4;;sauerkraut
+Брокколи;34;2.8;0.4;7;;brokkoli
+Цветная капуста;25;1.9;0.3;5;;blumenkohl
+Кабачок;17;1.2;0.3;3.1;;цукини zucchini
+Баклажан;24;1;0.2;5.9;;aubergine
+Лук репчатый;40;1.1;0.1;9;80;zwiebel zwiebeln
+Чеснок;150;6.4;0.5;33;5;knoblauch
+Шпинат;23;2.9;0.4;3.6;;spinat blattspinat
+Салат листовой;15;1.4;0.2;2.9;;айсберг eisbergsalat salat
+Свёкла варёная;44;1.7;0.2;10;;свекла rote bete
+Шампиньоны;22;3.1;0.3;3.3;;грибы champignons
+Грибы жареные;45;3.7;2;3;;шампиньоны champignons
+Авокадо;160;2;14.7;8.5;150;avocado
+Овощная смесь замороженная;45;2.5;0.5;7;;овощи gemüsemischung pfannengemüse
+Салат из свежих овощей с маслом;80;1;7;4;;овощи
+Салат цезарь с курицей;180;10;13;6;;caesar
+Салат оливье;190;5;16;7;;
+Винегрет;95;1.6;6;8.5;;
+Оливки;145;1;15;4;;маслины oliven
+Яблоко;52;0.3;0.2;14;180;äpfel apfel
+Банан;89;1.1;0.3;23;120;bananen banane
+Апельсин;47;0.9;0.1;12;180;orange
+Мандарин;53;0.8;0.3;13;70;mandarine clementine
+Груша;57;0.4;0.1;15;170;birne
+Виноград;69;0.7;0.2;18;;trauben
+Киви;61;1.1;0.5;15;75;kiwi
+Клубника;32;0.7;0.3;7.7;;erdbeeren
+Черника;57;0.7;0.3;14;;heidelbeeren
+Малина;52;1.2;0.7;12;;himbeeren
+Ягоды замороженные;45;0.8;0.4;10;;ягоды beerenmischung
+Арбуз;30;0.6;0.2;7.6;;wassermelone
+Дыня;34;0.8;0.2;8;;melone
+Персик;39;0.9;0.3;9.5;150;pfirsich
+Ананас;50;0.5;0.1;13;;ananas
+Манго;60;0.8;0.4;15;;mango
+Изюм;300;3;0.5;79;;rosinen
+Финики;280;2.5;0.4;75;8;datteln
+Грецкий орех;654;15;65;14;;орехи walnuss walnusskerne
+Миндаль;579;21;50;22;;орехи mandeln
+Арахис;567;26;49;16;;орехи erdnüsse
+Кешью;553;18;44;30;;орехи cashew
+Семечки подсолнечника;584;21;51;20;;sonnenblumenkerne
+Арахисовая паста;590;25;50;20;;орехи erdnussbutter
+Масло подсолнечное;899;0;99.9;0;;растительное sonnenblumenöl öl
+Масло оливковое;884;0;100;0;;olivenöl öl
+Майонез;680;1;75;2.6;;mayonnaise
+Майонез лёгкий;300;1;30;6;;mayonnaise
+Кетчуп;100;1.5;0.2;24;;ketchup
+Горчица;90;5.5;5;4.5;;senf
+Соевый соус;60;8;0;7;;sojasauce
+Томатная паста;82;4.5;0.5;14;;tomatenmark
+Томаты протёртые;32;1.4;0.2;5;;пассата passierte tomaten томаты
+Соус песто;450;5;45;5;;pesto
+Шоколад молочный;535;7.6;30;59;;schokolade
+Шоколад тёмный;580;8;42;35;;горький schokolade zartbitter
+Печенье;450;6.5;17;68;8;kekse
+Вафли;520;5;28;62;;waffeln
+Торт;380;5;20;45;;пирожное kuchen torte
+Мёд;304;0.3;0;82;;honig
+Сахар;398;0;0;99.8;5;zucker
+Варенье;265;0.4;0.1;68;;конфитюр marmelade
+Нутелла;539;6.3;30.9;57.5;;nutella шоколадная паста
+Чипсы;536;6.5;34;50;;chips
+Попкорн;480;8;25;55;;popcorn
+Мюсли;360;10;6;62;;müsli гранола
+Кукурузные хлопья;370;7;1;83;;cornflakes
+Протеиновый батончик;350;30;10;35;50;proteinriegel
+Мармелад жевательный;340;6;0.5;77;;haribo gummibärchen
+Протеин сывороточный (порошок);380;78;6;6;30;whey protein
+Кофе с молоком;40;2.2;2;3.3;;капучино латте kaffee
+Кофе чёрный;2;0.1;0;0;;kaffee
+Чай без сахара;1;0;0;0.2;;tee
+Сок апельсиновый;45;0.7;0.2;10.4;;orangensaft
+Кола;42;0;0;10.6;;cola
+Пиво;43;0.5;0;3.6;;bier
+Вино сухое;83;0.1;0;2.6;;wein
+Борщ;50;1.6;2.5;5.5;;суп
+Суп куриный с лапшой;40;2.5;1;5;;суп hühnersuppe
+Солянка;75;4.5;5;3;;суп
+Щи;35;1.2;2;3.5;;суп
+Гороховый суп;70;4.5;2;9;;суп erbsensuppe
+Плов с курицей;170;8;6;21;;
+Плов со свининой;220;8;11;22;;
+Макароны по-флотски;200;10;8;23;;
+Спагетти болоньезе;150;7.5;5;19;;bolognese
+Гуляш;150;14;9;3;;gulasch
+Голубцы;100;6;5;8;;kohlrouladen
+Жаркое с картошкой;140;7;7;12;;
+Лазанья;160;8.5;8;14;;lasagne
+Бургер;250;13;11;26;;гамбургер burger
+Хот-дог;260;10;14;24;100;hot dog
+Роллы;175;7;6;23;;суши sushi
+Каша рисовая молочная;100;3;2.5;16;;milchreis
+Окрошка;60;2.5;3.5;4.5;;суп`;
+
+// Цены и упаковки Kaufland (примерно): продукт → [название на ценнике, упаковка, граммов в упаковке, цена €]
+const PRICES={
+'Куриная грудка сырая':['Hähnchenbrustfilet','Hähnchenbrustfilet 1 kg',1000,8.99],
+'Куриное бедро без кожи сырое':['Hähnchen-Oberschenkelfilet','Hähnchen-Oberschenkelfilet 600 g',600,5.49],
+'Фарш смешанный сырой':['Hackfleisch gemischt','Hackfleisch gemischt 500 g',500,4.29],
+'Говяжий фарш сырой':['Rinderhackfleisch','Rinderhackfleisch 500 g',500,5.49],
+'Свинина (шницель) сырая':['Schweineschnitzel','Schweineschnitzel 500 g',500,4.49],
+'Минтай филе сырое':['Alaska-Seelachsfilet TK','Alaska-Seelachsfilet TK 400 g',400,3.49],
+'Лосось сырой':['Lachsfilet TK','Lachsfilet TK 250 g',250,4.49],
+'Тунец в собственном соку':['Thunfisch Naturale','Thunfisch Naturale 185 g (140 g ohne Saft)',140,1.79],
+'Сосиски':['Wiener Würstchen','Wiener Würstchen 400 g',400,2.49],
+'Ветчина':['Kochschinken','Kochschinken 200 g',200,1.59],
+'Яйцо куриное':['Eier Freilandhaltung','Eier Freilandhaltung 10 Stück',550,2.99],
+'Яйцо варёное':['Eier Freilandhaltung','Eier Freilandhaltung 10 Stück',550,2.99],
+'Молоко 1,5%':['H-Milch 1,5 %','H-Milch 1,5 % 1 l',1000,1.05],
+'Кефир 2,5%':['Kefir','Kefir 500 g',500,0.99],
+'Творог обезжиренный':['Speisequark Magerstufe','Speisequark Magerstufe 500 g',500,1.49],
+'Творог зернёный':['Körniger Frischkäse','Körniger Frischkäse 200 g',200,1.09],
+'Скир':['Skyr Natur','Skyr Natur 500 g',500,1.49],
+'Йогурт натуральный 3,5%':['Naturjoghurt 3,5 %','Naturjoghurt 3,5 % 500 g',500,0.99],
+'Сметана 20%':['Schmand','Schmand 200 g',200,0.89],
+'Сыр гауда':['Gouda in Scheiben','Gouda in Scheiben 400 g',400,3.29],
+'Моцарелла':['Mozzarella','Mozzarella 125 g',125,0.89],
+'Фета':['Hirtenkäse','Hirtenkäse 200 g',200,1.79],
+'Масло сливочное':['Deutsche Markenbutter','Deutsche Markenbutter 250 g',250,2.39],
+'Гречка сухая':['Buchweizen','Buchweizen 500 g',500,1.99],
+'Рис сухой':['Langkornreis','Langkornreis 1 kg',1000,1.79],
+'Макароны сухие':['Spaghetti / Penne','Spaghetti oder Penne 500 g',500,0.99],
+'Овсяные хлопья сухие':['Haferflocken zart','Haferflocken zart 500 g',500,0.89],
+'Кускус сухой':['Couscous','Couscous 500 g',500,1.29],
+'Чечевица красная сухая':['Rote Linsen','Rote Linsen 500 g',500,1.99],
+'Картофель сырой':['Speisekartoffeln festkochend','Speisekartoffeln festkochend 2,5 kg',2500,2.99],
+'Фасоль красная консервированная':['Kidneybohnen','Kidneybohnen 400 g (250 g abgetropft)',250,0.79],
+'Кукуруза консервированная':['Gemüsemais','Gemüsemais 285 g (240 g abgetropft)',240,0.79],
+'Горошек зелёный замороженный':['Erbsen TK','Erbsen TK 750 g',750,1.49],
+'Томаты протёртые':['Passierte Tomaten','Passierte Tomaten 500 g',500,0.69],
+'Томатная паста':['Tomatenmark','Tomatenmark 200 g',200,0.79],
+'Лук репчатый':['Speisezwiebeln','Speisezwiebeln 1 kg',1000,1.29],
+'Морковь':['Karotten','Karotten 1 kg',1000,0.99],
+'Чеснок':['Knoblauch','Knoblauch 3 Knollen',150,1.29],
+'Перец болгарский':['Paprika Mix','Paprika Mix 500 g',500,1.99],
+'Огурец':['Salatgurke','Salatgurke 1 Stück',400,0.69],
+'Помидор':['Tomaten','Tomaten 500 g',500,1.49],
+'Помидоры черри':['Cherrytomaten','Cherrytomaten 250 g',250,1.29],
+'Капуста белокочанная':['Weißkohl','Weißkohl ca. 1 kg',1000,0.99],
+'Брокколи':['Brokkoli','Brokkoli 500 g',500,1.49],
+'Кабачок':['Zucchini','Zucchini 500 g',500,1.29],
+'Шампиньоны':['Champignons weiß','Champignons weiß 400 g',400,1.79],
+'Овощная смесь замороженная':['Pfannengemüse TK','Pfannengemüse TK 750 g',750,1.99],
+'Салат листовой':['Eisbergsalat','Eisbergsalat 1 Stück',500,0.99],
+'Банан':['Bananen','Bananen 1 kg',1000,1.49],
+'Яблоко':['Äpfel','Äpfel 1 kg',1000,2.29],
+'Ягоды замороженные':['Beerenmischung TK','Beerenmischung TK 750 g',750,3.49],
+'Тортилья пшеничная':['Weizen-Tortillas','Weizen-Tortillas 8 Stück (320 g)',320,1.29],
+'Хлеб цельнозерновой':['Vollkornbrot','Vollkornbrot 500 g',500,1.19],
+'Хлеб пшеничный тостовый':['Buttertoast','Buttertoast 500 g',500,0.99],
+'Мёд':['Blütenhonig','Blütenhonig 500 g',500,3.49],
+'Арахисовая паста':['Erdnussbutter','Erdnussbutter 350 g',350,1.99],
+'Грецкий орех':['Walnusskerne','Walnusskerne 200 g',200,2.49],
+'Соевый соус':['Sojasauce','Sojasauce 250 ml',250,1.49]
+};
+
+// Рецепты: m — обед/ужин, b — завтрак, s — перекус. Ингредиенты в граммах на 1 порцию (сырые), w — вес готовой порции.
+const RECIPES=[
+{id:'grech',name:'Гречка с курицей и овощами',meal:'m',time:30,w:430,tags:'курица',ing:[['Гречка сухая',80],['Куриная грудка сырая',150],['Лук репчатый',40],['Морковь',60],['Масло подсолнечное',10]],steps:['Промой гречку, залей водой 1:2, посоли и вари под крышкой 15–20 минут.','Курицу нарежь кубиками, лук и морковь — мелко.','Обжарь курицу на масле 5–6 минут до белого цвета.','Добавь лук и морковь, жарь ещё 5 минут, посоли и поперчи.','Смешай с гречкой или выложи рядом.']},
+{id:'rice-chick',name:'Рис с курицей и паприкой в соевом соусе',meal:'m',time:25,w:450,tags:'курица соя',ing:[['Рис сухой',80],['Куриное бедро без кожи сырое',150],['Перец болгарский',100],['Соевый соус',15],['Чеснок',5],['Масло подсолнечное',10]],steps:['Отвари рис: 1 часть риса на 2 части воды, 15 минут под крышкой.','Курицу нарежь полосками, перец — соломкой, чеснок мелко.','Обжарь курицу на сильном огне 6–7 минут.','Добавь перец и чеснок, жарь 3 минуты.','Влей соевый соус, перемешай и прогрей минуту. Подавай с рисом.']},
+{id:'bolo',name:'Паста болоньезе',meal:'m',time:30,w:420,tags:'свинина говядина молочное глютен',ing:[['Макароны сухие',80],['Фарш смешанный сырой',90],['Томаты протёртые',150],['Лук репчатый',40],['Морковь',40],['Сыр гауда',10]],steps:['Лук и морковь мелко нарежь или натри.','Обжарь фарш на сухой сковороде 5 минут, разбивая комочки.','Добавь лук и морковь, жарь ещё 4 минуты.','Влей протёртые томаты, посоли, поперчи и туши 10 минут.','Свари макароны по инструкции на пачке и смешай с соусом.','Посыпь тёртым сыром.']},
+{id:'ofen',name:'Курица с картошкой в духовке',meal:'m',time:45,w:450,tags:'курица',ing:[['Картофель сырой',300],['Куриное бедро без кожи сырое',150],['Масло подсолнечное',10],['Чеснок',5],['Огурец',100]],steps:['Разогрей духовку до 200 °C.','Картофель нарежь дольками, курицу — крупными кусками.','Перемешай с маслом, чесноком, солью, перцем и паприкой.','Выложи на противень с пергаментом и запекай 35–40 минут, один раз перемешай.','Подавай с нарезанным огурцом.']},
+{id:'omlet',name:'Омлет с овощами и хлебом',meal:'bm',time:15,w:420,tags:'яйца молочное глютен',ing:[['Яйцо куриное',165],['Молоко 1,5%',50],['Помидор',100],['Перец болгарский',50],['Сыр гауда',20],['Хлеб цельнозерновой',50],['Масло подсолнечное',5]],steps:['Взбей яйца с молоком и щепоткой соли.','Помидор и перец нарежь кубиками и обжарь на масле 3 минуты.','Залей яйцами, накрой крышкой и готовь на слабом огне 5–6 минут.','Посыпь тёртым сыром и дай ему расплавиться.','Подавай с хлебом.']},
+{id:'lins',name:'Чечевичный суп',meal:'m',time:35,w:550,tags:'постное глютен',ing:[['Чечевица красная сухая',80],['Картофель сырой',100],['Морковь',60],['Лук репчатый',50],['Томаты протёртые',100],['Масло подсолнечное',10],['Хлеб цельнозерновой',50]],steps:['Лук и морковь мелко нарежь и обжарь на масле 5 минут в кастрюле.','Добавь картофель кубиками, промытую чечевицу и 500 мл воды на порцию.','Вари 20 минут, пока чечевица не разварится.','Добавь протёртые томаты, соль, перец и вари ещё 5 минут.','По желанию пробей блендером. Подавай с хлебом.']},
+{id:'fish-rice',name:'Минтай с рисом и овощами',meal:'m',time:30,w:500,tags:'рыба',ing:[['Минтай филе сырое',200],['Рис сухой',80],['Овощная смесь замороженная',200],['Масло подсолнечное',10]],steps:['Разморозь рыбу в холодильнике или в пакете в холодной воде.','Отвари рис: 1 часть риса на 2 части воды, 15 минут.','Рыбу посоли, поперчи и обжарь на половине масла по 3–4 минуты с каждой стороны.','Овощную смесь обжарь на оставшемся масле 7–8 минут.','Подавай рыбу с рисом и овощами.']},
+{id:'lachs',name:'Лосось с картошкой и брокколи',meal:'m',time:35,w:480,tags:'рыба',ing:[['Лосось сырой',125],['Картофель сырой',250],['Брокколи',200],['Масло оливковое',5]],steps:['Отвари картофель в подсоленной воде 20 минут.','Брокколи разбери на соцветия и отвари 4–5 минут или приготовь на пару.','Лосось посоли, поперчи и запеки при 200 °C 15 минут или обжарь на масле по 4 минуты с каждой стороны.','Подавай всё вместе.']},
+{id:'frikad',name:'Котлеты с картофельным пюре',meal:'m',time:40,w:480,tags:'свинина говядина яйца молочное глютен',ing:[['Фарш смешанный сырой',100],['Яйцо куриное',20],['Лук репчатый',30],['Хлеб пшеничный тостовый',15],['Картофель сырой',250],['Молоко 1,5%',50],['Масло сливочное',10],['Огурец',100]],steps:['Хлеб замочи в воде и отожми, лук мелко нарежь.','Смешай фарш, яйцо, хлеб, лук, соль и перец. Сформируй 2–3 котлеты.','Жарь котлеты на сковороде по 5–6 минут с каждой стороны, затем 5 минут под крышкой.','Картофель отвари 20 минут, слей воду, добавь горячее молоко и масло и разомни.','Подавай с пюре и огурцом.']},
+{id:'chili',name:'Чили кон карне с рисом',meal:'m',time:35,w:480,tags:'говядина',ing:[['Говяжий фарш сырой',100],['Фасоль красная консервированная',120],['Кукуруза консервированная',50],['Томаты протёртые',150],['Лук репчатый',50],['Рис сухой',50]],steps:['Отвари рис: 1 часть риса на 2 части воды, 15 минут.','Лук мелко нарежь и обжарь с фаршем 6–7 минут.','Добавь протёртые томаты, фасоль и кукурузу, посоли, добавь паприку и чили по вкусу.','Туши 15 минут на слабом огне.','Подавай с рисом.']},
+{id:'plov',name:'Плов с курицей',meal:'m',time:45,w:450,tags:'курица',ing:[['Рис сухой',80],['Куриное бедро без кожи сырое',130],['Морковь',80],['Лук репчатый',50],['Масло подсолнечное',15],['Чеснок',10]],steps:['Курицу нарежь кусками, лук полукольцами, морковь соломкой.','В толстостенной кастрюле обжарь курицу на масле 6–7 минут.','Добавь лук и морковь, жарь ещё 5 минут.','Насыпь промытый рис ровным слоем, воткни зубчики чеснока, посоли, добавь зиру.','Залей горячей водой на 1,5 см выше риса и томи под крышкой на слабом огне 25 минут. Не мешай.']},
+{id:'shak',name:'Шакшука с хлебом',meal:'bm',time:20,w:450,tags:'яйца молочное глютен',ing:[['Яйцо куриное',110],['Томаты протёртые',200],['Перец болгарский',100],['Лук репчатый',50],['Масло подсолнечное',10],['Хлеб цельнозерновой',70],['Фета',30]],steps:['Лук и перец нарежь и обжарь на масле 5 минут.','Влей протёртые томаты, посоли, поперчи, добавь паприку и туши 5 минут.','Сделай в соусе 2 углубления и разбей туда яйца.','Накрой крышкой и готовь 5–6 минут, пока белок не схватится.','Посыпь раскрошенной фетой. Подавай с хлебом.']},
+{id:'wrap',name:'Ролл с курицей в тортилье',meal:'m',time:20,w:380,tags:'курица молочное глютен',ing:[['Тортилья пшеничная',120],['Куриная грудка сырая',120],['Салат листовой',30],['Помидор',80],['Сметана 20%',30],['Сыр гауда',20]],steps:['Курицу нарежь полосками, посоли, поперчи и обжарь без масла 6–7 минут.','Помидор нарежь, салат порви руками.','Смажь тортильи сметаной, выложи салат, помидор, курицу и тёртый сыр.','Сверни плотным рулетом. Можно подогреть на сухой сковороде по минуте с каждой стороны.']},
+{id:'gulasch',name:'Гуляш из свинины с макаронами',meal:'m',time:40,w:450,tags:'свинина глютен',ing:[['Свинина (шницель) сырая',130],['Лук репчатый',60],['Перец болгарский',100],['Томатная паста',20],['Макароны сухие',80],['Масло подсолнечное',10]],steps:['Свинину нарежь кубиками, лук и перец — полосками.','Обжарь мясо на масле 5–6 минут.','Добавь лук и перец, жарь ещё 4 минуты.','Добавь томатную пасту, паприку, соль и 150 мл воды на порцию. Туши под крышкой 20 минут.','Свари макароны и подавай с гуляшом.']},
+{id:'cous',name:'Кускус с курицей и кабачком',meal:'m',time:20,w:420,tags:'курица глютен',ing:[['Кускус сухой',70],['Куриная грудка сырая',140],['Кабачок',150],['Перец болгарский',80],['Масло оливковое',10]],steps:['Залей кускус кипятком 1:1, посоли, накрой и оставь на 5 минут.','Курицу нарежь кубиками и обжарь на масле 6 минут.','Добавь кабачок и перец кубиками, жарь ещё 5 минут, посоли и поперчи.','Разрыхли кускус вилкой и смешай с курицей и овощами.']},
+{id:'bratkart',name:'Жареная картошка с грибами и яйцом',meal:'m',time:30,w:450,tags:'яйца молочное',ing:[['Картофель сырой',300],['Шампиньоны',150],['Лук репчатый',50],['Масло подсолнечное',15],['Яйцо куриное',55],['Сметана 20%',20]],steps:['Картофель нарежь брусочками, грибы пластинками, лук полукольцами.','Жарь картофель на масле 15 минут, переворачивая раз в 5 минут.','Добавь грибы и лук, жарь ещё 8 минут, посоли.','Рядом пожарь яйцо.','Подавай со сметаной.']},
+{id:'kohl',name:'Тушёная капуста с сосисками',meal:'m',time:35,w:500,tags:'свинина',ing:[['Капуста белокочанная',300],['Сосиски',150],['Лук репчатый',50],['Морковь',50],['Томатная паста',15],['Масло подсолнечное',10]],steps:['Капусту тонко нашинкуй, лук и морковь мелко нарежь.','Обжарь лук и морковь на масле 4 минуты.','Добавь капусту и 100 мл воды, туши под крышкой 15 минут.','Добавь томатную пасту и нарезанные сосиски, посоли, поперчи.','Туши ещё 10 минут.']},
+{id:'tuna-pasta',name:'Паста с тунцом и томатами',meal:'m',time:20,w:430,tags:'рыба молочное глютен',ing:[['Макароны сухие',90],['Тунец в собственном соку',120],['Томаты протёртые',150],['Лук репчатый',40],['Чеснок',5],['Масло оливковое',5],['Сыр гауда',15]],steps:['Поставь вариться макароны по инструкции на пачке.','Лук и чеснок мелко нарежь и обжарь на масле 3 минуты.','Влей томаты, посоли, поперчи и туши 5 минут.','Добавь тунец, разомни вилкой и прогрей 2 минуты.','Смешай с макаронами и посыпь сыром.']},
+{id:'salad',name:'Салат с курицей, яйцом и хлебом',meal:'m',time:20,w:550,tags:'курица яйца молочное глютен',ing:[['Куриная грудка сырая',150],['Яйцо куриное',110],['Огурец',150],['Помидор',150],['Салат листовой',50],['Сметана 20%',30],['Хлеб цельнозерновой',50]],steps:['Курицу отвари в подсоленной воде 20 минут или обжарь без масла.','Яйца свари вкрутую — 9 минут.','Нарежь курицу, яйца, огурец и помидор, порви салат.','Заправь сметаной, посоли и поперчи.','Подавай с хлебом.']},
+{id:'friedrice',name:'Жареный рис с яйцом и горошком',meal:'m',time:25,w:420,tags:'яйца соя',ing:[['Рис сухой',80],['Яйцо куриное',110],['Горошек зелёный замороженный',80],['Морковь',50],['Соевый соус',15],['Масло подсолнечное',10]],steps:['Отвари рис заранее и дай ему остыть, лучше вчерашний.','Морковь нарежь мелкими кубиками и обжарь на масле с горошком 4 минуты.','Сдвинь овощи, вбей яйца и перемешай, пока не схватятся.','Добавь рис, влей соевый соус и жарь на сильном огне 4–5 минут.']},
+{id:'oat',name:'Овсянка с бананом и орехами',meal:'b',time:10,w:380,tags:'молочное орехи',ing:[['Овсяные хлопья сухие',60],['Молоко 1,5%',200],['Банан',100],['Грецкий орех',15]],steps:['Залей хлопья молоком, доведи до кипения и вари 3–4 минуты, помешивая.','Нарежь банан кружочками, орехи поломай.','Выложи банан и орехи сверху.']},
+{id:'quark',name:'Творог с ягодами, овсянкой и мёдом',meal:'bs',time:5,w:440,tags:'молочное',ing:[['Творог обезжиренный',250],['Ягоды замороженные',150],['Овсяные хлопья сухие',30],['Мёд',15]],steps:['Ягоды разморозь в микроволновке 1 минуту.','Смешай творог с мёдом.','Сверху выложи ягоды и посыпь хлопьями.']},
+{id:'sand',name:'Бутерброды с яйцом и сыром',meal:'b',time:10,w:320,tags:'яйца молочное глютен',ing:[['Хлеб цельнозерновой',80],['Яйцо варёное',110],['Сыр гауда',30],['Огурец',100]],steps:['Свари яйца вкрутую — 9 минут, остуди и нарежь кружочками.','Выложи на хлеб сыр, яйца и огурец.','Посоли и поперчи.']},
+{id:'skyr',name:'Скир с бананом и арахисовой пастой',meal:'bs',time:5,w:390,tags:'молочное орехи',ing:[['Скир',250],['Банан',120],['Арахисовая паста',20]],steps:['Выложи скир в миску.','Нарежь банан кружочками.','Сверху добавь банан и арахисовую пасту.']},
+{id:'yog',name:'Йогурт с ягодами',meal:'s',time:3,w:300,tags:'молочное',ing:[['Йогурт натуральный 3,5%',200],['Ягоды замороженные',100]],steps:['Ягоды разморозь в микроволновке 1 минуту.','Смешай с йогуртом.']},
+{id:'apfel',name:'Яблоко с арахисовой пастой',meal:'s',time:3,w:200,tags:'орехи',ing:[['Яблоко',180],['Арахисовая паста',20]],steps:['Нарежь яблоко дольками.','Макай дольки в арахисовую пасту.']},
+{id:'cottage',name:'Зернёный творог с огурцом',meal:'s',time:3,w:300,tags:'молочное',ing:[['Творог зернёный',200],['Огурец',100]],steps:['Нарежь огурец кубиками.','Смешай с творогом, посоли и поперчи.']},
+{id:'kefir',name:'Кефир с бананом',meal:'s',time:2,w:370,tags:'молочное',ing:[['Кефир 2,5%',250],['Банан',120]],steps:['Взбей кефир с бананом блендером или просто ешь вместе.']},
+{id:'ham',name:'Бутерброд с ветчиной и огурцом',meal:'s',time:3,w:140,tags:'свинина глютен',ing:[['Хлеб цельнозерновой',50],['Ветчина',40],['Огурец',50]],steps:['Выложи на хлеб ветчину и ломтики огурца.']}
+];
+
+// Варианты «что съесть сейчас» — из готовых продуктов, граммы на порцию
+const TIPS=[
+['Творог с бананом',[['Творог 5%',200],['Банан',120]]],
+['Скир с ягодами',[['Скир',250],['Ягоды замороженные',100]]],
+['Куриная грудка с овощами',[['Куриная грудка варёная',150],['Огурец',150],['Помидор',100]]],
+['Яйца с хлебом и огурцом',[['Яйцо варёное',110],['Хлеб цельнозерновой',35],['Огурец',100]]],
+['Тунец с хлебом и помидором',[['Тунец в собственном соку',120],['Хлеб цельнозерновой',35],['Помидор',100]]],
+['Греческий йогурт с орехами',[['Греческий йогурт 10%',150],['Грецкий орех',15]]],
+['Миндаль и яблоко',[['Миндаль',30],['Яблоко',180]]],
+['Гречка с курицей',[['Гречка варёная',200],['Куриная грудка варёная',120]]],
+['Рис с лососем',[['Рис белый варёный',200],['Лосось запечённый',120]]],
+['Овсянка на молоке с бананом',[['Овсянка на молоке',300],['Банан',100]]],
+['Зернёный творог с черри',[['Творог зернёный',200],['Помидоры черри',100]]],
+['Кефир с бананом',[['Кефир 2,5%',250],['Банан',120]]],
+['Авокадо-тост с яйцом',[['Авокадо',75],['Хлеб цельнозерновой',35],['Яйцо варёное',55]]],
+['Бутерброд с сыром',[['Сыр гауда',40],['Хлеб цельнозерновой',35],['Огурец',100]]],
+['Печёная картошка со сметаной',[['Картофель запечённый',250],['Сметана 20%',30],['Огурец',100]]],
+['Макароны с курицей',[['Макароны варёные',200],['Куриная грудка жареная',120],['Помидор',100]]],
+['Омлет с помидором',[['Омлет',200],['Помидор',120]]],
+['Фета с овощами и хлебом',[['Фета',50],['Огурец',150],['Помидор',150],['Хлеб цельнозерновой',35]]]
+];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fromKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
+const num=(v,max=100000)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)&&n>=0?Math.min(n,max):NaN};
+const r1=n=>Math.round(n*10)/10;
+const norm=s=>String(s??'').toLowerCase().replace(/ё/g,'е');
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const uid8=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const MEALS=['Завтрак','Обед','Перекус','Ужин'];
+const WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+const C=2*Math.PI*58;
+const validImg=s=>typeof s==='string'&&s.length<60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+
+/* ---------- встроенная база ---------- */
+const CATS=[[/молок|кефир|йогурт|скир|творог|сметан|сыр|моцарел|фета|сливк|сливочн|мороженое|омлет|сырники|капучино/,' молочное молоко'],[/свин|сосиск|колбас|салями|ветчин|бекон|фарш смешанный|шницель|братвурст|котлета|шашлык/,' свинина'],[/рыб|тунец|лосось|форель|минтай|треска|скумбрия|сельдь|креветки|крабов|роллы/,' рыба'],[/яйц|омлет|яичница/,' яйца'],[/куриц|курин|окорочок|наггетс/,' курица'],[/говя|говядин/,' говядина'],[/орех|миндаль|арахис|кешью/,' орехи'],[/хлеб|макарон|булоч|багет|лаваш|тортилья|брецель|круассан|печенье|пицца|пельмен|вареник|блины|кускус|булгур|бургер|хот-дог|вафли|торт/,' глютен мучное']];
+const FOOD=FOOD_SRC.split('\n').map(l=>{const a=l.split(';'),n=a[0],nn=norm(n);let s=nn+' '+norm(a[6]||'');CATS.forEach(([re,w])=>{if(re.test(nn))s+=w});return {n,k:+a[1],p:+a[2],f:+a[3],c:+a[4],pc:+a[5]||0,src:'db',s}});
+const FMAP=new Map(FOOD.map(x=>[x.n,x]));
+const fs=n=>(FMAP.get(n)||{}).s||norm(n);
+
+/* ---------- хранилище ---------- */
+const LS='bunnyfit:';
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(LS+k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v));return true}catch(e){return false}};
+const idb=(()=>{let p=null;
+  function open(){if(p)return p;p=new Promise(res=>{try{const r=indexedDB.open('bunnyfit',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}});return p}
+  async function tx(mode,fn){const d=await open();if(!d)return undefined;return new Promise((res,rej)=>{try{const t=d.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||{code:'quota_exceeded'})}catch(e){rej(e)}})}
+  return {get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),keys:()=>tx('readonly',s=>s.getAllKeys()),ok:async()=>!!(await open())};
+})();
+const local={
+  async get(k){let v;try{v=await idb.get(k)}catch(e){}return v!=null?v:lsGet(k)},
+  async set(k,v){if(await idb.ok()){await idb.set(k,v);return}if(!lsSet(k,v))throw{code:'quota_exceeded'}},
+  async keys(){let ks=[];try{ks=(await idb.keys())||[]}catch(e){}const s=new Set(ks.map(String));try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LS))s.add(k.slice(LS.length))}}catch(e){}return [...s]}
+};
+
+let cur=new Date();cur.setHours(12,0,0,0);
+const plans={};let planView='',sh2k='';let goal=2000;let prof={sex:'m',age:'',h:'',w:'',act:1.375,aim:'keep',avoid:'',meals:MEALS.slice()};
+const days={};const loaded=new Set();
+let my={items:[],dishes:[],recent:[]};
+let db=null,uid=null,sample=null,canImg=false,dl=null,inClaude=false;
+let sh={plate:[]};let meal='Обед';
+$('prg').style.strokeDasharray=C;$('prg').style.strokeDashoffset=C;
+
+const use=n=>{try{return window.claude&&window.claude.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+const ref=n=>db.doc('data/users/'+uid+'/'+n);
+async function readDoc(n){if(db){const s=await ref(n).get();return s.exists?s.data():null}return local.get(n)}
+const queues={};let initP=Promise.resolve();
+async function goLocal(){
+  db=null;lsSet('mode','local');
+  for(const k of Object.keys(days)){const s=await local.get('day-'+k),got=(s&&Array.isArray(s.entries)?s.entries:[]).map(clean).filter(Boolean),mine=days[k];days[k]=got.filter(x=>!mine.some(y=>y.id===x.id)).concat(mine);await local.set('day-'+k,{entries:days[k]})}
+  await local.set('settings',{goal,prof});await local.set('foods',my);for(const k of Object.keys(plans))await local.set('plan-'+k,plans[k]);
+  renderData();render();
+}
+function writeDoc(n,v){
+  const run=async()=>{
+    if(db){try{return await ref(n).set(v)}catch(e){const c=e&&e.code;if(c==='invalid_argument'||c==='not_granted'||c==='revoked'||c==='capability_disabled'){await goLocal();return local.set(n,!n.startsWith('day-')?v:{entries:(days[n.slice(4)]||[]).slice()})}throw e}}
+    return local.set(n,v);
+  };
+  queues[n]=(queues[n]||initP).then(run).catch(e=>toast(e&&e.code==='quota_exceeded'?'Память заполнена — удали старые фото или записи':'Не удалось сохранить, попробуй ещё раз'));
+  return queues[n];
+}
+function note(t){$('note').textContent=t;$('note').hidden=!t}
+
+const cleanPart=x=>x&&typeof x==='object'?{n:String(x.n||'').slice(0,60),g:r1(num(x.g,5000)||0),k:r1(num(x.k,900)||0),p:r1(num(x.p,100)||0),f:r1(num(x.f,100)||0),c:r1(num(x.c,100)||0),pc:Math.round(num(x.pc,2000)||0)}:null;
+function clean(e){
+  if(!e||typeof e!=='object')return null;
+  return {id:String(e.id||'e'+Math.random().toString(36).slice(2,9)).slice(0,40),name:String(e.name||'Еда').slice(0,80),w:num(e.w,5000)||0,k100:num(e.k100,900)||0,p100:num(e.p100,100)||0,f100:num(e.f100,100)||0,c100:num(e.c100,100)||0,meal:MEALS.includes(e.meal)?e.meal:'Перекус',items:Array.isArray(e.items)?e.items.filter(x=>typeof x==='string'&&x.trim()).slice(0,10).map(x=>x.slice(0,40)):[],parts:Array.isArray(e.parts)?e.parts.slice(0,20).map(cleanPart).filter(x=>x&&x.n):[],t:typeof e.t==='string'?e.t.slice(0,5):'',img:validImg(e.img)?e.img:''};
+}
+function cleanMy(o){
+  const out={items:[],dishes:[],recent:[]};if(!o||typeof o!=='object')return out;
+  out.items=(Array.isArray(o.items)?o.items:[]).slice(0,400).map(x=>{const p=cleanPart(x);if(!p||!p.n)return null;return {id:String(x.id||uid8('m')).slice(0,40),n:p.n,k:p.k,p:p.p,f:p.f,c:p.c,pc:p.pc,bc:/^\d{8,14}$/.test(String(x.bc||''))?String(x.bc):''}}).filter(Boolean);
+  out.dishes=(Array.isArray(o.dishes)?o.dishes:[]).slice(0,100).map(d=>d&&typeof d==='object'?{id:String(d.id||uid8('d')).slice(0,40),n:String(d.n||'').slice(0,80),parts:(Array.isArray(d.parts)?d.parts:[]).slice(0,20).map(cleanPart).filter(x=>x&&x.n)}:null).filter(d=>d&&d.n&&d.parts.length);
+  out.recent=(Array.isArray(o.recent)?o.recent:[]).filter(x=>typeof x==='string').slice(0,15).map(x=>x.slice(0,80));
+  return out;
+}
+const saveMy=()=>{writeDoc('foods',{items:my.items,dishes:my.dishes,recent:my.recent});renderMy()};
+const ents=k=>days[k]||(days[k]=[]);
+const kc=e=>e.k100*e.w/100;
+function tot(list){return list.reduce((a,e)=>{const f=e.w/100;a.k+=e.k100*f;a.p+=e.p100*f;a.f+=e.f100*f;a.c+=e.c100*f;return a},{k:0,p:0,f:0,c:0})}
+function totParts(ps){return ps.reduce((a,x)=>{const f=(x.g||0)/100;a.g+=x.g||0;a.k+=x.k*f;a.p+=x.p*f;a.f+=x.f*f;a.c+=x.c*f;return a},{g:0,k:0,p:0,f:0,c:0})}
+function weekKeys(d){const s=new Date(d);s.setDate(s.getDate()-(s.getDay()+6)%7);return Array.from({length:7},(_,i)=>{const x=new Date(s);x.setDate(s.getDate()+i);return keyOf(x)})}
+
+async function ensureWeek(){
+  const ks=weekKeys(cur).filter(k=>!loaded.has(k));
+  if(!ks.length)return;
+  ks.forEach(k=>loaded.add(k));
+  const timer=setTimeout(()=>note('Дневник пока не загрузился — проверь интернет.'),10000);
+  try{
+    const res=await Promise.all(ks.map(k=>readDoc('day-'+k)));
+    ks.forEach((k,i)=>{
+      const got=(res[i]&&Array.isArray(res[i].entries)?res[i].entries:[]).map(clean).filter(Boolean);
+      const mine=days[k]||[];
+      days[k]=got.concat(mine.filter(x=>!got.some(y=>y.id===x.id)));
+    });
+    if($('note').textContent.startsWith('Дневник'))note('');
+  }catch(e){ks.forEach(k=>loaded.delete(k));note('Не удалось загрузить дневник.')}
+  finally{clearTimeout(timer)}
+  render();
+}
+
+function render(){
+  const k=keyOf(cur),list=days[k]||[],t=tot(list),now=new Date(),today=keyOf(now);
+  const y=new Date(now);y.setDate(y.getDate()-1);
+  $('dlabel').textContent=k===today?'Сегодня':k===keyOf(y)?'Вчера':cur.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+  $('next').disabled=k>=today;
+  const eaten=Math.round(t.k);
+  $('eaten').textContent=eaten;
+  $('ofgoal').textContent='из '+goal+' ккал';
+  $('prg').style.strokeDashoffset=C*(1-Math.min(1,eaten/goal));
+  const over=eaten>goal;
+  $('hero').classList.toggle('over',over);
+  $('left').textContent=over?'Больше цели на '+(eaten-goal)+' ккал':'Осталось '+(goal-eaten)+' ккал';
+  const mg={p:goal*.3/4,f:goal*.3/9,c:goal*.4/4};
+  renderRec(k===today,t,mg);
+  renderPlanMeals();
+  $('macros').innerHTML=[['Белки','p'],['Жиры','f'],['Углеводы','c']].map(([n,x])=>`<div class="mac"><div class="ml"><span>${n}</span><b>${Math.round(t[x])} / ${Math.round(mg[x])} г</b></div><div class="bar"><i style="width:${Math.min(100,t[x]/mg[x]*100).toFixed(1)}%"></i></div></div>`).join('');
+  $('dtitle').textContent=k===today?'Дневник за сегодня':'Дневник за '+cur.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+  if(!list.length){
+    $('diary').innerHTML=`<div class="empty"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#bunny"/></svg><p>${k===today?'Пока пусто. Нажми «Добавить еду» и найди, что ешь, — кролик посчитает.':'В этот день записей нет.'}</p></div>`;
+  }else{
+    $('diary').innerHTML=MEALS.map(m=>{
+      const it=list.filter(e=>e.meal===m);if(!it.length)return'';
+      return `<div class="meal"><div class="mh"><span>${m}</span><span>${Math.round(tot(it).k)} ккал</span></div>${it.map(e=>{const f=e.w/100;return `<div class="item" data-id="${esc(e.id)}"><button class="it-main" data-act="edit">${e.img?`<img src="${e.img}" alt="">`:`<span class="noimg"><svg viewBox="0 0 40 64" aria-hidden="true"><use href="#carrot"/></svg></span>`}<span class="it-t"><b>${esc(e.name)}</b><small>${r1(e.w)} г${e.t?' · '+esc(e.t):''} · Б ${Math.round(e.p100*f)} Ж ${Math.round(e.f100*f)} У ${Math.round(e.c100*f)}</small></span><span class="it-k">${Math.round(kc(e))}<small>ккал</small></span></button><button class="del" data-act="del" aria-label="Удалить">×</button></div>`}).join('')}</div>`;
+    }).join('');
+  }
+  const wk=weekKeys(cur),vals=wk.map(x=>Math.round(tot(days[x]||[]).k)),mx=Math.max(goal*1.15,...vals);
+  const gp=(goal/mx*100).toFixed(1);
+  $('week').innerHTML=wk.map((x,i)=>{const d=fromKey(x);return `<button class="wd${x===k?' on':''}${vals[i]>goal?' ov':''}" data-k="${x}"${x>today?' disabled':''} aria-label="${d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric'})}: ${vals[i]} ккал"><em>${vals[i]||''}</em><span class="col"><i style="height:${(vals[i]/mx*100).toFixed(1)}%"></i><b style="bottom:${gp}%"></b></span><small>${WD[d.getDay()]} ${d.getDate()}</small></button>`}).join('');
+  const past=wk.map((x,i)=>[x,vals[i]]).filter(([x,v])=>x<=today&&v>0);
+  $('avg').textContent=past.length?'в среднем '+Math.round(past.reduce((a,[,v])=>a+v,0)/past.length)+' ккал':'';
+}
+
+/* ---------- поиск ---------- */
+function dishInfo(d){const t=totParts(d.parts);return {n:d.n,id:d.id,src:'dish',parts:d.parts,tk:t.k,tg:t.g,s:norm(d.n+' '+d.parts.map(x=>x.n).join(' '))}}
+function allFoods(){return my.dishes.map(dishInfo).concat(my.items.map(x=>({...x,src:'my',s:norm(x.n+' '+x.bc)})),FOOD)}
+function search(q){
+  const t=norm(q).split(/[\s,]+/).filter(Boolean);if(!t.length)return[];
+  const out=[];
+  for(const x of allFoods()){
+    if(!t.every(w=>x.s.includes(w)))continue;
+    const nm=norm(x.n);
+    let sc=nm.startsWith(t[0])?0:new RegExp('(^|[\\s(«-])'+reEsc(t[0])).test(nm)?1:nm.includes(t[0])?2:3;
+    if(x.src!=='db')sc-=.6;if(/\s(сух|сыр)(ая|ой|ое|ые)(\s|$)/.test(nm))sc+=1.5;if(my.recent.includes(x.n))sc-=.4;sc+=nm.length/200;
+    out.push([sc,x]);
+  }
+  return out.sort((a,b)=>a[0]-b[0]).slice(0,8).map(a=>a[1]);
+}
+function findFood(n){const d=my.dishes.find(x=>x.n===n);if(d)return dishInfo(d);return my.items.find(x=>x.n===n)&&{...my.items.find(x=>x.n===n),src:'my'}||FMAP.get(n)||null}
+let qList=[];
+function renderQ(){
+  const q=$('q').value.trim();let list,lab='';
+  if(q){list=search(q);if(!list.length)lab='Ничего не нашлось. Добавь «По этикетке»'+(sample?' или спроси кролика.':'.')}
+  else{list=my.recent.map(findFood).filter(Boolean).slice(0,8);if(list.length)lab='Недавние'}
+  qList=list;
+  $('qres').innerHTML=(lab?`<p class="lab">${esc(lab)}</p>`:'')+list.map((x,i)=>`<button class="qi" data-qi="${i}"><span><b>${esc(x.n)}</b><small>${x.src==='dish'?Math.round(x.tk)+' ккал за '+Math.round(x.tg)+' г':Math.round(x.k)+' ккал · Б '+r1(x.p)+' Ж '+r1(x.f)+' У '+r1(x.c)+' на 100 г'}</small></span>${x.src==='my'?'<em>моё</em>':x.src==='dish'?'<em>блюдо</em>':''}<span class="plus" aria-hidden="true">+</span></button>`).join('');
+}
+function addFood(x){
+  if(!x)return;
+  if(x.src==='dish'){x.parts.forEach(p=>sh.plate.push({...p}));if(!sh.named&&sh.plate.length===x.parts.length){$('fname').value=x.n;sh.named=true}}
+  else sh.plate.push({n:x.n,g:x.pc||100,k:x.k,p:x.p,f:x.f,c:x.c,pc:x.pc||0});
+  $('q').value='';renderQ();renderPlate();
+  const ins=$('plate').querySelectorAll('input');const last=ins[ins.length-1];
+  if(last&&x.src!=='dish'){last.focus();try{last.select()}catch(e){}}
+}
+
+/* ---------- тарелка ---------- */
+function renderPlate(){
+  const P=sh.plate;
+  $('plate').innerHTML=P.map((x,i)=>`<div class="prow"><span><b>${esc(x.n)}</b><small>${Math.round(x.k)} ккал/100 г${x.pc?' · 1 шт ≈ '+x.pc+' г':''}</small></span><input data-pg="${i}" type="number" inputmode="decimal" min="0" placeholder="г" value="${x.g||''}" aria-label="Граммы: ${esc(x.n)}"><span class="pk" id="pk${i}">${Math.round(x.k*(x.g||0)/100)}</span><button data-prm="${i}" aria-label="Убрать: ${esc(x.n)}">×</button></div>`).join('');
+  $('plateSub').textContent=P.length?'Граммы можно поправить. Справа — ккал за порцию.':'Найди продукт выше и впиши граммы';
+  autoName();calc();
+}
+function autoName(){
+  if(sh.named)return;const P=sh.plate;
+  $('fname').value=!P.length?'':P.length===1?P[0].n:P.map((x,i)=>i?x.n.charAt(0).toLowerCase()+x.n.slice(1):x.n).join(', ').slice(0,80);
+}
+function calc(){
+  const t=totParts(sh.plate),ok=sh.plate.length&&t.g>0;
+  $('rk').textContent=ok?Math.round(t.k):'—';
+  $('rm').textContent=ok?`${r1(t.g)} г · Б ${r1(t.p)} · Ж ${r1(t.f)} · У ${r1(t.c)}`:sh.plate.length?'Впиши граммы':'Пока пусто';
+  $('save').disabled=!(ok&&$('fname').value.trim());
+  $('dishRow').hidden=sh.plate.length<2;
+}
+$('plate').addEventListener('input',e=>{const i=e.target.dataset.pg;if(i==null)return;const x=sh.plate[Number(i)];if(!x)return;x.g=num(e.target.value,5000)||0;$('pk'+i).textContent=Math.round(x.k*x.g/100);calc()});
+$('plate').addEventListener('click',e=>{const b=e.target.closest('[data-prm]');if(!b)return;sh.plate.splice(Number(b.dataset.prm),1);renderPlate()});
+$('fname').addEventListener('input',()=>{sh.named=!!$('fname').value.trim();calc()});
+$('q').addEventListener('input',renderQ);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(qList[0]&&$('q').value.trim())addFood(qList[0])}});
+$('qres').addEventListener('click',e=>{const b=e.target.closest('[data-qi]');if(b)addFood(qList[Number(b.dataset.qi)])});
+
+/* ---------- окно добавления ---------- */
+function defMeal(){if(keyOf(cur)!==keyOf(new Date()))return'Обед';const h=new Date().getHours();return h<11?'Завтрак':h<16?'Обед':h<18?'Перекус':'Ужин'}
+function setMeal(m){meal=m;$('meals').innerHTML=MEALS.map(x=>`<button class="chip${x===m?' on':''}" data-m="${x}" aria-pressed="${x===m}">${x}</button>`).join('')}
+function msg(t){$('aimsg').textContent=t;$('aimsg').hidden=!t}
+function openSheet(mode,entry){
+  if(sh.ctrl)sh.ctrl.abort();
+  sh={mode,blob:null,thumb:null,url:null,editId:entry?entry.id:null,ctrl:null,entry,plate:[],named:!!entry,rmImg:false,bc:''};
+  if(entry)sh.plate=entry.parts&&entry.parts.length?entry.parts.map(x=>({...x})):[{n:entry.name,g:entry.w,k:entry.k100,p:entry.p100,f:entry.f100,c:entry.c100,pc:0}];
+  $('shTitle').textContent=mode==='edit'?'Изменить запись':'Новая еда';
+  $('fname').value=entry?entry.name:'';$('q').value='';$('saveDish').checked=false;
+  $('lbl').hidden=true;['lname','k100','p100','f100','c100'].forEach(f=>$(f).value='');
+  setMeal(entry?entry.meal:defMeal());
+  $('photo').hidden=true;$('pimg').removeAttribute('src');$('scan').hidden=true;msg('');
+  $('extra').value='';$('refine').open=false;$('refine').hidden=true;
+  $('aiBtn').textContent=sample?'Спросить кролика':'Спросить в Claude';
+  $('save').textContent=mode==='edit'?'Сохранить':'Добавить в дневник';
+  if(entry&&entry.img){$('photo').hidden=false;$('pimg').src=entry.img}
+  renderQ();renderPlate();
+  if($('sheet').hidden){$('sheet').scrollTop=0;$('scrim').hidden=false;$('sheet').hidden=false;document.body.classList.add('lock');requestAnimationFrame(()=>requestAnimationFrame(()=>$('sheet').classList.add('open')))}
+}
+function closeSheet(){
+  if(sh.ctrl)sh.ctrl.abort();sh.ctrl=null;
+  if(sh.url)URL.revokeObjectURL(sh.url);
+  $('sheet').classList.remove('open');if($('sheet2').hidden)$('scrim').hidden=true;document.body.classList.remove('lock');
+  setTimeout(()=>{if(!$('sheet').classList.contains('open'))$('sheet').hidden=true},260);
+}
+
+function loadImg(url){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url})}
+async function prep(file){
+  const url=URL.createObjectURL(file),img=await loadImg(url),W=img.naturalWidth,H=img.naturalHeight;
+  const s=Math.min(1,1024/Math.max(W,H)),c=document.createElement('canvas');
+  c.width=Math.round(W*s);c.height=Math.round(H*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',.85));
+  const t=document.createElement('canvas'),m=Math.min(W,H);t.width=t.height=128;
+  t.getContext('2d').drawImage(img,(W-m)/2,(H-m)/2,m,m,0,0,128,128);
+  return {url,blob,thumb:t.toDataURL('image/jpeg',.7)};
+}
+async function onFile(ev){
+  const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+  if($('sheet').hidden)openSheet('new');
+  $('photo').hidden=false;$('scan').hidden=false;$('scanTxt').textContent='Готовлю фото…';
+  try{const p=await prep(f);if(sh.url)URL.revokeObjectURL(sh.url);sh.url=p.url;sh.blob=p.blob;sh.thumb=p.thumb;sh.rmImg=false;$('pimg').src=p.url}
+  catch(e){$('photo').hidden=true;msg('Не получилось открыть это фото. Попробуй другое.');return}
+  finally{$('scan').hidden=true}
+  msg(sample&&canImg?'Фото прикрепится к записи. Найди, что на тарелке, или нажми «Спросить кролика» — он распознает фото.':'Фото прикрепится к записи. Найди, что на тарелке, поиском выше.');
+}
+$('rmph').addEventListener('click',()=>{if(sh.ctrl)sh.ctrl.abort();sh.blob=null;sh.thumb=null;sh.rmImg=true;$('photo').hidden=true;$('pimg').removeAttribute('src');msg('')});
+
+/* ---------- по этикетке ---------- */
+function openLabel(code){
+  sh.bc=code||'';$('lbl').hidden=false;
+  if(!$('lname').value)$('lname').value=$('q').value.trim();
+  setTimeout(()=>{$('lbl').scrollIntoView({block:'nearest',behavior:'smooth'});if(!$('lbl').contains(document.activeElement))$($('lname').value?'k100':'lname').focus()},50);
+}
+$('lblBtn').addEventListener('click',()=>{$('lbl').hidden?openLabel(''):($('lbl').hidden=true)});
+$('laddBtn').addEventListener('click',()=>{
+  const n=$('lname').value.trim().slice(0,60),k=num($('k100').value,900);
+  if(!n){$('lname').focus();toast('Впиши название');return}
+  if(!(k>=0)){$('k100').focus();toast('Впиши ккал на 100 г');return}
+  const it={id:uid8('m'),n,k:r1(k),p:r1(num($('p100').value,100)||0),f:r1(num($('f100').value,100)||0),c:r1(num($('c100').value,100)||0),pc:0,bc:sh.bc||''};
+  if($('lkeep').checked){addMy(it);saveMy()}
+  sh.bc='';$('lbl').hidden=true;['lname','k100','p100','f100','c100'].forEach(f=>$(f).value='');
+  addFood({...it,src:'my'});
+});
+function addMy(it){
+  const i=my.items.findIndex(x=>(it.bc&&x.bc===it.bc)||norm(x.n)===norm(it.n));
+  if(i>=0)my.items[i]={...it,id:my.items[i].id};else my.items.unshift(it);
+  my.items=my.items.slice(0,400);
+}
+
+/* ---------- кролик (Claude) — только по кнопке ---------- */
+function errText(e){
+  const c=e&&e.code;
+  if(c==='not_granted')return 'Bunny Fit нужно разрешение обращаться к Claude. Нажми ещё раз и подтверди.';
+  if(c==='rate_limited')return 'Слишком много запросов. Подожди минуту и попробуй снова.';
+  if(c==='parse')return 'Кролик не разобрал ответ. Нажми ещё раз.';
+  return 'Не удалось распознать. Попробуй ещё раз или найди продукты поиском.';
+}
+function describe(){return $('q').value.trim()||(sh.plate.length?sh.plate.map(x=>x.n+(x.g?' '+x.g+' г':'')).join('; '):'')||$('fname').value.trim()}
+async function analyze(){
+  if(!sample)return askClaude();
+  if(sh.ctrl)sh.ctrl.abort();
+  const hasImg=!!(sh.blob&&canImg),desc=describe(),extra=$('extra').value.trim();
+  if(!hasImg&&!desc){msg('Сфотографируй еду или впиши в поиск, что ешь, — и кролик посчитает.');$('q').focus();return}
+  const ctrl=new AbortController();sh.ctrl=ctrl;
+  $('scan').hidden=!hasImg;$('scanTxt').textContent='Распознаю еду…';msg(hasImg?'':'Кролик считает…');
+  $('aiBtn').disabled=$('reask').disabled=true;
+  const prompt=['Ты — нутрициолог в приложении-дневнике питания Bunny Fit.',
+    hasImg?'На фото — еда, которую человек собирается съесть. Определи, что на тарелке.':'',
+    desc?'Человек описывает еду так: «'+desc+'». Считай, что это верно.':'',
+    extra?'Уточнение от человека: «'+extra+'».':'',
+    'Разбей порцию на отдельные продукты. Для каждого оцени вес в граммах'+(hasImg?' по фото':' (если вес не указан — обычная порция)')+' и средние калории, белки, жиры и углеводы на 100 г в готовом виде с учётом способа приготовления (масло, соус, сахар).',
+    'Ответь только JSON без текста вокруг:',
+    '{"name":"короткое название блюда по-русски","items":[{"n":"продукт коротко, со способом приготовления","g":граммы,"k":ккал на 100 г,"p":белки,"f":жиры,"c":углеводы}],"confidence":"high|medium|low","note":"одно короткое предложение: что влияет на точность"}',
+    'Если на фото нет еды, верни {"name":"","note":"что на фото"}.'].filter(Boolean).join('\n');
+  try{
+    const opts={signal:ctrl.signal,cache:false};if(hasImg)opts.images=[sh.blob];
+    const r=await sample(prompt,opts);
+    if(ctrl!==sh.ctrl)return;
+    const j=parseJSON(r);
+    if(!j.name){msg((j.note?String(j.note).slice(0,200)+' ':'Не вижу на фото еды. ')+'Найди продукты поиском.');return}
+    const items=(Array.isArray(j.items)?j.items:[]).slice(0,12).map(cleanPart).filter(x=>x&&x.n&&x.g>0);
+    if(!items.length)throw{code:'parse'};
+    sh.plate=items;$('q').value='';renderQ();
+    $('fname').value=String(j.name).slice(0,80);sh.named=true;renderPlate();
+    const conf={high:'Распознано уверенно.',medium:'Распознано примерно.',low:'Не очень уверен — проверь состав.'}[j.confidence]||'';
+    msg([conf,j.note?String(j.note).slice(0,200):'','Граммы можно поправить.'].filter(Boolean).join(' '));
+    $('refine').hidden=false;
+  }catch(e){if(ctrl.signal.aborted)return;msg(errText(e));$('refine').hidden=false}
+  finally{if(ctrl===sh.ctrl){$('scan').hidden=true;$('aiBtn').disabled=$('reask').disabled=false;sh.ctrl=null}}
+}
+function askClaude(){
+  const d=describe();
+  if(!d){msg('Впиши в поиск, что ешь, — и я подготовлю вопрос для Claude.');$('q').focus();return}
+  const txt='Сколько калорий, белков, жиров и углеводов на 100 г: '+d+'? Ответь коротко, только цифры на 100 г.';
+  const go=()=>{try{window.open('https://claude.ai/new','_blank','noopener')}catch(e){}};
+  try{navigator.clipboard.writeText(txt).then(()=>{toast('Вопрос скопирован — вставь его в Claude');go()},()=>{msg('Спроси Claude: «'+txt+'»');go()})}catch(e){msg('Спроси Claude: «'+txt+'»')}
+  msg('Ответ Claude перепиши через «По этикетке» — продукт запомнится, и в следующий раз Claude не понадобится.');
+}
+$('aiBtn').addEventListener('click',analyze);$('reask').addEventListener('click',analyze);
+function parseJSON(r){const m=String(r&&r.text||'').match(/\{[\s\S]*\}/);if(!m)throw{code:'parse'};try{return JSON.parse(m[0])}catch(e){throw{code:'parse'}}}
+
+function touchRecent(names){names.forEach(n=>{my.recent=[n].concat(my.recent.filter(x=>x!==n))});my.recent=my.recent.slice(0,15)}
+function save(){
+  const t=totParts(sh.plate),name=$('fname').value.trim().slice(0,80);
+  if(!(t.g>0)||!name)return;
+  const k=keyOf(cur),list=ents(k),old=sh.editId?list.find(e=>e.id===sh.editId):null,n=new Date();
+  const parts=sh.plate.filter(x=>x.g>0).slice(0,20).map(cleanPart);
+  const e={id:old?old.id:uid8('e'),name,w:r1(t.g),k100:r1(t.k/t.g*100),p100:r1(t.p/t.g*100),f100:r1(t.f/t.g*100),c100:r1(t.c/t.g*100),meal,t:old?old.t:(k===keyOf(n)?pad(n.getHours())+':'+pad(n.getMinutes()):''),img:sh.rmImg?'':(sh.thumb||(old&&old.img)||''),items:parts.map(x=>x.n.slice(0,40)).slice(0,10),parts};
+  if(old)list[list.indexOf(old)]=e;else list.push(e);
+  writeDoc('day-'+k,{entries:list.slice()});
+  if($('saveDish').checked&&parts.length>=2){my.dishes=[{id:uid8('d'),n:name,parts}].concat(my.dishes.filter(d=>norm(d.n)!==norm(name))).slice(0,100)}
+  touchRecent(parts.filter(x=>findFood(x.n)).map(x=>x.n).reverse());if($('saveDish').checked&&parts.length>=2)touchRecent([name]);
+  saveMy();
+  closeSheet();render();toast(e.name+' · '+Math.round(kc(e))+' ккал');
+}
+
+/* ---------- штрихкод ---------- */
+let bcStream=null,bcTimer=0,bcDet=null;
+function bcMsg(t){$('bcMsg').textContent=t}
+async function openBC(){
+  $('bcIn').value='';$('sheet3').scrollTop=0;$('scrim').hidden=false;$('sheet3').hidden=false;document.body.classList.add('lock');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$('sheet3').classList.add('open')));
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices){bcMsg('Сканер камерой здесь не работает — впиши цифры под штрихкодом.');return}
+  bcMsg('Наведи камеру на штрихкод…');
+  try{
+    bcDet=bcDet||new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});
+    bcStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    if($('sheet3').hidden){stopCam();return}
+    $('vid').srcObject=bcStream;$('camBox').hidden=false;await $('vid').play();bcLoop();
+  }catch(e){stopCam();bcMsg('Не получилось включить камеру — впиши цифры под штрихкодом.')}
+}
+function bcLoop(){bcTimer=setTimeout(async()=>{if(!bcStream)return;try{const r=await bcDet.detect($('vid'));const c=r&&r[0]&&r[0].rawValue;if(c&&/^\d{8,14}$/.test(c)){stopCam();$('bcIn').value=c;if(navigator.vibrate)navigator.vibrate(60);lookup(c);return}}catch(e){}bcLoop()},250)}
+function stopCam(){clearTimeout(bcTimer);if(bcStream){bcStream.getTracks().forEach(t=>t.stop());bcStream=null}$('vid').srcObject=null;$('camBox').hidden=true}
+function closeBC(){stopCam();$('sheet3').classList.remove('open');if($('sheet').hidden)$('scrim').hidden=true;setTimeout(()=>{if(!$('sheet3').classList.contains('open'))$('sheet3').hidden=true},260)}
+function toLabel(code,t){closeBC();openLabel(code);msg(t)}
+async function lookup(raw){
+  const code=String(raw||'').replace(/\D/g,'');
+  if(code.length<8){bcMsg('Штрихкод — это 8 или 13 цифр.');return}
+  const mine=my.items.find(x=>x.bc===code);
+  if(mine){closeBC();addFood({...mine,src:'my'});msg('Нашёл в твоих продуктах: '+mine.n+'. Впиши граммы.');return}
+  if(navigator.onLine===false){toLabel(code,'Без интернета штрихкод не проверить. Перепиши цифры с этикетки — продукт запомнится по штрихкоду и потом найдётся без сети.');return}
+  bcMsg('Ищу в базе продуктов…');
+  try{
+    const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),9000);
+    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=product_name,product_name_ru,product_name_de,brands,nutriments',{signal:ctrl.signal});
+    clearTimeout(tm);
+    const j=await r.json(),p=j&&j.product,nu=(p&&p.nutriments)||{};
+    let k=num(nu['energy-kcal_100g'],900);if(!(k>=0)&&num(nu['energy_100g'],4000)>=0)k=num(nu['energy_100g'],4000)/4.184;
+    if(!p||j.status===0||!(k>=0)){toLabel(code,'Этого продукта нет в базе. Перепиши цифры на 100 г с этикетки — он запомнится по штрихкоду.');return}
+    const brand=p.brands?String(p.brands).split(',')[0].trim():'';
+    const name=([p.product_name_ru||p.product_name_de||p.product_name,brand].filter(Boolean).join(' · ')||'Продукт '+code).slice(0,60);
+    const it={id:uid8('m'),n:name,k:r1(k),p:r1(num(nu.proteins_100g,100)||0),f:r1(num(nu.fat_100g,100)||0),c:r1(num(nu.carbohydrates_100g,100)||0),pc:0,bc:code};
+    addMy(it);saveMy();closeBC();addFood({...it,src:'my'});
+    msg('Нашёл: '+name+'. Цифры на 100 г из открытой базы Open Food Facts, продукт сохранён в «Мои продукты». Впиши граммы.');
+  }catch(e){toLabel(code,'Не получилось связаться с базой штрихкодов. Перепиши цифры с этикетки — продукт запомнится по штрихкоду.')}
+}
+$('bcFind').addEventListener('click',()=>lookup($('bcIn').value));
+$('bcIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lookup($('bcIn').value)}});
+$('s3Close').addEventListener('click',closeBC);
+$('bcBtn').addEventListener('click',openBC);
+$('bcMain').addEventListener('click',()=>{openSheet('new');openBC()});
+
+let tt=0,undoFn=null;
+function toast(t,undo){
+  $('tmsg').textContent=t;undoFn=undo||null;$('tundo').hidden=!undo;$('toast').hidden=false;
+  clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;undoFn=null},4500);
+}
+$('tundo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true});
+
+$('diary').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]');if(!b)return;
+  const id=b.closest('.item').dataset.id,k=keyOf(cur),list=ents(k),i=list.findIndex(e=>e.id===id);if(i<0)return;
+  if(b.dataset.act==='edit'){openSheet('edit',list[i]);return}
+  const [rm]=list.splice(i,1);writeDoc('day-'+k,{entries:list.slice()});render();
+  toast('Удалено: '+rm.name,()=>{const l=ents(k);l.splice(Math.min(i,l.length),0,rm);writeDoc('day-'+k,{entries:l.slice()});render()});
+});
+$('week').addEventListener('click',ev=>{const b=ev.target.closest('.wd');if(!b||b.disabled)return;cur=fromKey(b.dataset.k);render();ensureWeek()});
+$('prev').addEventListener('click',()=>{cur.setDate(cur.getDate()-1);render();ensureWeek()});
+$('next').addEventListener('click',()=>{if(keyOf(cur)>=keyOf(new Date()))return;cur.setDate(cur.getDate()+1);render();ensureWeek()});
+$('dlabel').addEventListener('click',()=>{cur=new Date();cur.setHours(12,0,0,0);render();ensureWeek()});
+$('cam').addEventListener('change',onFile);
+$('camBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('cam').click()}});
+$('addBtnMain').addEventListener('click',()=>{openSheet('new');setTimeout(()=>$('q').focus(),280)});
+$('shClose').addEventListener('click',closeSheet);
+function closeTop(){if(!$('sheet3').hidden)closeBC();else if(!$('sheet2').hidden)close2();else if(!$('sheet').hidden)closeSheet()}
+$('scrim').addEventListener('click',closeTop);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTop()});
+$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMeal(b.dataset.m)});
+$('save').addEventListener('click',save);
+$('goal').addEventListener('change',()=>{const v=Math.round(num($('goal').value,6000));if(!(v>=800)){$('goal').value=goal;return}goal=v;$('goal').value=v;writeDoc('settings',{goal,prof});render()});
+
+/* ---------- норма ---------- */
+const ACTS=[[1.2,'Сидячий образ жизни, почти без спорта'],[1.375,'Лёгкая: 1–3 тренировки в неделю'],[1.55,'Средняя: 3–5 тренировок в неделю'],[1.725,'Высокая: 6–7 тренировок в неделю'],[1.9,'Очень высокая: физическая работа и спорт']];
+const AIMS=[['lose','Похудеть'],['keep','Держать вес'],['gain','Набрать']];
+$('cact').innerHTML=ACTS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+function calcUI(){
+  $('csex').innerHTML=[['m','Мужской'],['f','Женский']].map(([v,t])=>`<button class="chip${prof.sex===v?' on':''}" data-sex="${v}" aria-pressed="${prof.sex===v}">${t}</button>`).join('');
+  $('caim').innerHTML=AIMS.map(([v,t])=>`<button class="chip${prof.aim===v?' on':''}" data-aim="${v}" aria-pressed="${prof.aim===v}">${t}</button>`).join('');
+  $('cage').value=prof.age;$('chei').value=prof.h;$('cwei').value=prof.w;$('cact').value=String(prof.act);
+  normCalc();
+}
+let normVal=0;
+function normCalc(){
+  const a=num(prof.age,100),h=num(prof.h,230),w=num(prof.w,300);
+  normVal=0;$('apply').disabled=true;
+  if(!(a>=14&&h>=120&&w>=35)){$('nk').textContent='—';$('nd').textContent=a>0&&a<14?'Калькулятор рассчитан на возраст от 14 лет':'Заполни возраст, рост и вес';return}
+  const bmr=10*w+6.25*h-5*a+(prof.sex==='m'?5:-161),tdee=bmr*prof.act;
+  const v=prof.aim==='lose'?Math.max(tdee*.85,bmr):prof.aim==='gain'?tdee*1.1:tdee;
+  normVal=Math.round(v/10)*10;
+  $('nk').textContent=normVal;
+  $('nd').textContent=`В покое: ${Math.round(bmr)} ккал · с твоей активностью: ${Math.round(tdee)} ккал`+(prof.aim==='lose'?' · минус около 15% для похудения':prof.aim==='gain'?' · плюс 10% для набора':'');
+  $('apply').disabled=normVal===goal;
+  $('apply').textContent=normVal===goal?'Это уже твоя цель':'Сделать целью: '+normVal+' ккал';
+}
+let pt=0;
+function saveProf(){clearTimeout(pt);pt=setTimeout(()=>writeDoc('settings',{goal,prof}),800)}
+$('csex').addEventListener('click',e=>{const b=e.target.closest('[data-sex]');if(b){prof.sex=b.dataset.sex;calcUI();saveProf()}});
+$('caim').addEventListener('click',e=>{const b=e.target.closest('[data-aim]');if(b){prof.aim=b.dataset.aim;calcUI();saveProf()}});
+[['cage','age'],['chei','h'],['cwei','w']].forEach(([id,f])=>$(id).addEventListener('input',()=>{prof[f]=$(id).value.slice(0,5);normCalc();saveProf()}));
+$('cact').addEventListener('change',()=>{prof.act=Number($('cact').value)||1.375;normCalc();saveProf()});
+$('apply').addEventListener('click',()=>{if(!normVal)return;goal=normVal;$('goal').value=goal;clearTimeout(pt);writeDoc('settings',{goal,prof});render();normCalc();toast('Новая цель: '+goal+' ккал в день')});
+calcUI();
+
+/* ---------- что съесть сегодня (без интернета) ---------- */
+const HINTS={p:'творог, куриная грудка, яйца, скир, тунец, чечевица',f:'орехи, авокадо, сыр, лосось, оливковое масло в салат',c:'гречка, рис, овсянка, цельнозерновой хлеб, банан, картофель'};
+const MN={p:'белков',f:'жиров',c:'углеводов'};
+function avoidList(){return norm(prof.avoid).split(/[,;]+/).map(w=>w.trim()).filter(w=>w.length>=3).map(w=>w.length>5?w.slice(0,w.length-2):w.slice(0,Math.max(3,w.length-1)))}
+const blocked=(text,av)=>av.some(s=>text.includes(s));
+let recNeed=null,recOff=0,recShown=[];
+function rankTips(){
+  const {left,d,mg,low}=recNeed;if(left<=60)return[];
+  const av=avoidList(),out=[];
+  for(const [name,parts] of TIPS){
+    const ps=parts.map(([n,g])=>({...FMAP.get(n),g}));
+    if(blocked(norm(name)+' '+ps.map(x=>x.s).join(' '),av))continue;
+    let t=totParts(ps),s=1;
+    if(t.k>left+40){s=left/t.k;if(s<.6)continue}
+    const sp=ps.map(x=>({n:x.n,k:x.k,p:x.p,f:x.f,c:x.c,pc:x.pc,g:Math.max(5,Math.round(x.g*s/5)*5)}));t=totParts(sp);
+    let sc=.3*Math.min(t.k,left)/goal;
+    ['p','f','c'].forEach(x=>{const dd=Math.max(0,d[x]),w=low.includes(x)?3-low.indexOf(x):.4;sc+=w*Math.min(t[x],dd)/mg[x];sc-=.6*Math.max(0,t[x]-dd)/mg[x]});
+    out.push({name,parts:sp,t,sc});
+  }
+  return out.sort((a,b)=>b.sc-a.sc);
+}
+function renderRec(isToday,t,mg){
+  $('recCard').hidden=!isToday;if(!isToday)return;
+  const left=Math.round(goal-t.k),d={p:mg.p-t.p,f:mg.f-t.f,c:mg.c-t.c};
+  const low=['p','f','c'].filter(x=>d[x]>mg[x]*.15).sort((a,b)=>d[b]/mg[b]-d[a]/mg[a]);
+  recNeed={left,d,mg,low};
+  $('recLeft').textContent=left>0?'осталось '+left+' ккал':'';
+  $('need').innerHTML=[['p','Белки'],['f','Жиры'],['c','Углеводы']].map(([x,n])=>d[x]>mg[x]*.15?`<span class="pill low">${n}: ещё ${Math.round(d[x])} г</span>`:`<span class="pill ok">${n}: норма</span>`).join('');
+  const done=left<=60;
+  $('hint').textContent=done?'Норма на сегодня набрана. Если голоден — лучше овощи, ягоды или чай без сахара.':low.length?'Больше всего не хватает '+MN[low[0]]+'. Подойдут: '+HINTS[low[0]]+'.':'Белки, жиры и углеводы в балансе — осталось '+left+' ккал на что угодно.';
+  const all=done?[]:rankTips(),pages=Math.max(1,Math.ceil(Math.min(all.length,9)/3));
+  recOff%=pages;recShown=all.slice(recOff*3,recOff*3+3);
+  $('recBtn').hidden=all.length<=3;
+  $('recs').innerHTML=recShown.map((x,i)=>{
+    const top=low[0],why=top&&x.t[top]>=5?'Даёт +'+Math.round(x.t[top])+' г '+MN[top]+'.':'Лёгкий вариант на остаток дня.';
+    return `<div class="rec"><b>${esc(x.name)}</b><span class="pt">${esc(x.parts.map(p=>p.n+' '+p.g+' г').join(', '))}</span><p>${why}</p><div class="rm"><span>≈ ${Math.round(x.t.k)} ккал · Б ${Math.round(x.t.p)} Ж ${Math.round(x.t.f)} У ${Math.round(x.t.c)}</span><button class="btn ghost" data-tip="${i}">Записать</button></div></div>`}).join('');
+}
+$('recBtn').addEventListener('click',()=>{recOff++;render()});
+$('recs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tip]');if(!b)return;const x=recShown[Number(b.dataset.tip)];if(!x)return;
+  openSheet('new');sh.plate=x.parts.map(p=>({...p}));$('fname').value=x.name;sh.named=true;renderPlate();
+  msg('Проверь граммы — если съел больше или меньше, просто поправь.');
+});
+let at=0;
+$('avoid').addEventListener('input',()=>{prof.avoid=$('avoid').value.slice(0,120);clearTimeout(at);at=setTimeout(()=>writeDoc('settings',{goal,prof}),800);render()});
+
+/* ---------- меню, рецепты, покупки (без интернета) ---------- */
+const todKey=()=>keyOf(new Date());
+const tmrKey=()=>{const d=new Date();d.setDate(d.getDate()+1);return keyOf(d)};
+const eur=v=>v>0?'≈ '+v.toFixed(2).replace('.',',')+' €':'';
+const eur0=v=>v.toFixed(2).replace('.',',')+' €';
+const PPL=n=>n===1?'1 человека':n+' человека';
+const POR=n=>n===1?'1 порцию':n+' порции';
+const tx=(v,n)=>String(v??'').trim().slice(0,n);
+function scaleAmt(a,n){
+  if(n===1||!a||/по вкусу|щепот|для подачи/i.test(a))return a;
+  const m=a.trim().match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|½|¼|¾)\s*(.*)$/);
+  if(!m)return a+' ×'+n;
+  const s=m[1],v=s==='½'?.5:s==='¼'?.25:s==='¾'?.75:s.includes('/')?Number(s.split('/')[0])/Number(s.split('/')[1]):parseFloat(s.replace(',','.'));
+  return String(r1(v*n)).replace('.',',')+(m[2]?' '+m[2]:'');
+}
+function cleanDish(x,i){
+  if(!x||typeof x!=='object')return null;
+  return {meal:MEALS.includes(x.meal)?x.meal:MEALS[i%4],rid:tx(x.rid,20),name:tx(x.name,80),w:Math.round(num(x.w,3000)||0),kcal:Math.round(num(x.kcal,5000)||0),p:Math.round(num(x.p,500)||0),f:Math.round(num(x.f,500)||0),c:Math.round(num(x.c,500)||0),time:Math.round(num(x.time,600)||0),cost:Math.round((num(x.cost,100)||0)*100)/100,
+    ingredients:(Array.isArray(x.ingredients)?x.ingredients:[]).slice(0,15).map(g=>g&&typeof g==='object'?{item:tx(g.item,60),amount:tx(g.amount,40),de:tx(g.de,60),g:Math.round(num(g.g,5000)||0)}:null).filter(g=>g&&g.item),
+    steps:(Array.isArray(x.steps)?x.steps:[]).slice(0,10).map(z=>tx(z,300)).filter(Boolean)};
+}
+function cleanPack(x){
+  if(!x||typeof x!=='object')return null;
+  const o={item:tx(x.item,60),pack:tx(x.pack,80),qty:Math.max(1,Math.round(num(x.qty,20)||1)),price:Math.round((num(x.price,200)||0)*100)/100,home:x.home===true};
+  return o.item?o:null;
+}
+function cleanPlan(p){
+  if(!p||!Array.isArray(p.dishes))return null;
+  const d=p.dishes.map(cleanDish).filter(x=>x&&x.name);if(!d.length)return null;
+  const ck=p.check&&Array.isArray(p.check.items)&&[1,2,3].includes(p.check.n)?{n:p.check.n,items:p.check.items.slice(0,40).map(cleanPack).filter(Boolean)}:null;
+  return {dishes:d,got:Array.isArray(p.got)?p.got.filter(x=>typeof x==='string').slice(0,120).map(x=>x.slice(0,64)):[],servings:[1,2,3].includes(p.servings)?p.servings:1,home:Array.isArray(p.home)?p.home.filter(x=>typeof x==='string').slice(0,80).map(x=>x.slice(0,60)):[],check:ck&&ck.items.length?ck:null};
+}
+async function loadPlans(){
+  for(const k of [todKey(),tmrKey()]){try{const p=cleanPlan(await readDoc('plan-'+k));if(p&&!plans[k])plans[k]=p}catch(e){}}
+  renderPlan();
+}
+function savePlan(k){const p=plans[k];if(p)writeDoc('plan-'+k,{dishes:p.dishes,got:p.got,servings:p.servings,home:p.home||[],check:p.check})}
+const MW={'Завтрак':25,'Обед':35,'Перекус':10,'Ужин':30};
+const MEAL_T={'Завтрак':'b','Обед':'m','Перекус':'s','Ужин':'m'};
+function mealSplit(){
+  const ms=prof.meals;if(ms.length===1)return [[ms[0],Math.round(goal*.4/10)*10]];
+  const sw=ms.reduce((a,m)=>a+MW[m],0);return ms.map(m=>[m,Math.round(goal*MW[m]/sw/10)*10]);
+}
+function renderPlanMeals(){
+  $('planMeals').innerHTML=MEALS.map(m=>`<button class="chip${prof.meals.includes(m)?' on':''}" data-pm="${m}" aria-pressed="${prof.meals.includes(m)}">${m}</button>`).join('');
+  const sp=mealSplit();
+  $('planSplit').textContent=sp.length===1?'Одно блюдо ≈ '+sp[0][1]+' ккал — на случай, когда нужен только '+sp[0][0].toLowerCase()+'. Это не вся дневная норма.':'Дневная норма '+goal+' ккал делится так: '+sp.map(([m,k])=>m.toLowerCase()+' ≈ '+k).join(', ')+' ккал.';
+}
+$('planMeals').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pm]');if(!b)return;const m=b.dataset.pm;
+  if(prof.meals.includes(m)){if(prof.meals.length===1){toast('Нужен хотя бы один приём пищи');return}prof.meals=prof.meals.filter(x=>x!==m)}
+  else prof.meals=MEALS.filter(x=>x===m||prof.meals.includes(x));
+  renderPlanMeals();saveProf();
+});
+const servChips=n=>[1,2,3].map(v=>`<button class="chip${v===n?' on':''}" data-sv="${v}" aria-pressed="${v===n}">${v===1?'1 человек':v+' человека'}</button>`).join('');
+const isOwn=p=>p&&p.dishes.every(x=>x.rid);
+function ensureCheck(k){const p=plans[k];if(p&&isOwn(p)&&!checkOf(k))computeCheck(k)}
+let armed=0,s2mode=null;
+function renderPlan(){
+  renderPlanMeals();
+  const tk=todKey(),mk=tmrKey();
+  if(planView!==tk&&planView!==mk)planView=plans[mk]||!plans[tk]?mk:tk;
+  $('planDays').hidden=!plans[tk];
+  $('planDays').innerHTML=[[tk,'Сегодня'],[mk,'Завтра']].map(([k,t])=>`<button class="chip${planView===k?' on':''}" data-pk="${k}" aria-pressed="${planView===k}">${t}</button>`).join('');
+  const p=plans[planView];
+  $('planTitle').textContent=planView===tk?'Меню на сегодня':'Меню на завтра';
+  $('planServ').hidden=!p;
+  if(p){
+    ensureCheck(planView);
+    const n=p.servings,sm=p.dishes.reduce((a,x)=>(a.k+=x.kcal,a.c+=x.cost,a),{k:0,c:0});
+    $('planServ').innerHTML=servChips(n);
+    $('planSum').textContent=sm.k+' ккал на человека';
+    $('plan').innerHTML=p.dishes.map((x,i)=>`<div class="rec"><span class="pt">${esc(x.meal)}${x.time?' · '+x.time+' мин':''}${x.cost?' · '+eur(x.cost*n)+(n>1?' на '+n:''):''}</span><b>${esc(x.name)}</b><div class="rm"><span>${x.kcal} ккал · Б ${x.p} Ж ${x.f} У ${x.c}</span><button class="btn ghost" data-rc="${i}">Рецепт</button></div></div>`).join('');
+    const ck=checkOf(planView),tot=ck?checkTotal(planView):0;
+    $('shopBtn').textContent='Список покупок на '+PPL(n)+(ck?' · чек '+eur(tot):sm.c?' · продукты '+eur(sm.c*n):'');
+  }else{$('planSum').textContent='';$('plan').innerHTML=''}
+  $('planHint').hidden=!!p;
+  $('shopBtn').hidden=!p;
+  $('planBtn').textContent=armed?'Точно заменить меню на завтра? Нажми ещё раз':plans[mk]?'Составить новое меню на завтра':'Составить меню на завтра';
+}
+function setServ(k,n){
+  const p=plans[k];if(!p||p.servings===n)return;p.servings=n;if(isOwn(p))p.check=null;savePlan(k);renderPlan();
+  if(!$('sheet2').hidden&&s2mode){if(s2mode.t==='shop')openShop(k);else if(s2mode.t==='rc')openRecipe(k,s2mode.i)}
+}
+function recipeOk(r,av){return !blocked(norm(r.name)+' '+r.tags+' '+r.ing.map(([n])=>fs(n)).join(' '),av)}
+function pickRecipe(meal,exclude){
+  const av=avoidList(),t=MEAL_T[meal];
+  let pool=RECIPES.filter(r=>r.meal.includes(t)&&recipeOk(r,av)&&!exclude.has(r.id));
+  if(!pool.length)pool=RECIPES.filter(r=>r.meal.includes(t)&&recipeOk(r,av));
+  return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+}
+function buildDish(r,mealName,target){
+  const base=r.ing.reduce((a,[n,g])=>a+FMAP.get(n).k*g/100,0);
+  const s=Math.round(Math.min(2.2,Math.max(.6,target?target/base:1))*10)/10;
+  const ing=r.ing.map(([n,g])=>{let gg=g*s,amt;if(/^Яйцо/.test(n)){const pcs=Math.max(1,Math.round(gg/55));gg=pcs*55;amt=pcs+' шт'}else{gg=Math.max(5,Math.round(gg/5)*5);amt=gg+' г'}return {item:n,amount:amt,de:(PRICES[n]||[''])[0],g:gg}});
+  const t=ing.reduce((a,x)=>{const f=FMAP.get(x.item),q=x.g/100;a.k+=f.k*q;a.p+=f.p*q;a.f+=f.f*q;a.c+=f.c*q;const pr=PRICES[x.item];if(pr)a.cost+=x.g/pr[2]*pr[3];return a},{k:0,p:0,f:0,c:0,cost:0});
+  return {meal:mealName,rid:r.id,name:r.name,w:Math.round(r.w*s/10)*10,kcal:Math.round(t.k),p:Math.round(t.p),f:Math.round(t.f),c:Math.round(t.c),time:r.time,cost:Math.round(t.cost*100)/100,ingredients:ing,steps:r.steps.slice()};
+}
+function makePlan(){
+  const mk=tmrKey();
+  if(plans[mk]&&!armed){armed=1;renderPlan();setTimeout(()=>{armed=0;renderPlan()},4000);return}
+  armed=0;
+  const keepN=plans[mk]?plans[mk].servings:(plans[todKey()]?plans[todKey()].servings:1);
+  const ex=new Set((plans[todKey()]?plans[todKey()].dishes:[]).map(x=>x.rid).filter(Boolean)),dishes=[];
+  for(const [m,k] of mealSplit()){const r=pickRecipe(m,ex);if(!r){toast('Нет рецептов, которые подходят под «Что я не ем»');renderPlan();return}ex.add(r.id);dishes.push(buildDish(r,m,k))}
+  plans[mk]={dishes,got:[],servings:keepN,home:[],check:null};planView=mk;computeCheck(mk);savePlan(mk);renderPlan();toast('Меню на завтра готово');
+}
+function open2(title,html){
+  $('s2Title').textContent=title;$('s2body').innerHTML=html;
+  if($('sheet2').hidden){$('sheet2').scrollTop=0;$('scrim').hidden=false;$('sheet2').hidden=false;document.body.classList.add('lock');requestAnimationFrame(()=>requestAnimationFrame(()=>$('sheet2').classList.add('open')))}
+}
+function close2(){
+  s2mode=null;$('sheet2').classList.remove('open');if($('sheet').hidden)$('scrim').hidden=true;if($('sheet').hidden)document.body.classList.remove('lock');
+  setTimeout(()=>{if(!$('sheet2').classList.contains('open'))$('sheet2').hidden=true},260);
+}
+function openRecipe(k,i){
+  const p=plans[k],x=p&&p.dishes[i];if(!x)return;const n=p.servings;s2mode={t:'rc',k,i};
+  open2(x.meal,`<p class="rt">${esc(x.name)}</p>
+    <p class="muted" style="margin:-6px 0 0">${[x.time?x.time+' мин':'',x.w?'порция ≈ '+x.w+' г':'',x.cost?eur(x.cost*n)+(n>1?' на '+n+' порции':' за порцию'):''].filter(Boolean).join(' · ')}</p>
+    <div class="kb"><b>${x.kcal}</b> ккал на порцию · Б ${x.p} · Ж ${x.f} · У ${x.c}</div>
+    <div class="chips">${servChips(n)}</div>
+    <h4>Ингредиенты на ${POR(n)}</h4>
+    <ul class="ing">${x.ingredients.map(g=>`<li><span>${esc(g.item)}${(p.home||[]).includes(g.item.toLowerCase().slice(0,60))?'<small>есть дома</small>':g.de?`<small>в Kaufland: ${esc(g.de)}</small>`:''}</span><b>${esc(scaleAmt(g.amount,n))}</b></li>`).join('')}</ul>
+    <h4>Как готовить</h4>
+    ${n>1?`<p class="muted" style="margin:0">Готовь сразу ${POR(n)}: шаги те же, просто бери продукты по списку выше.</p>`:''}
+    <ol class="steps">${x.steps.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ol>
+    <div class="row2"><button class="btn ghost" data-swap="${i}" data-k="${k}">Другое блюдо</button><button class="btn big" data-log="${i}" data-k="${k}">Записать</button></div>`);
+}
+function swapDish(k,i){
+  const p=plans[k],x=p&&p.dishes[i];if(!x)return;
+  const ex=new Set(p.dishes.map(z=>z.rid).filter(Boolean)),r=pickRecipe(x.meal,ex);
+  if(!r||r.id===x.rid){toast('Других подходящих рецептов нет');return}
+  const tgt=(mealSplit().find(([m])=>m===x.meal)||[0,x.kcal])[1];
+  const dd=buildDish(r,x.meal,tgt);p.dishes[i]=dd;p.check=null;savePlan(k);renderPlan();openRecipe(k,i);toast('Заменил: '+dd.name);
+}
+function shopList(k){
+  const p=plans[k],n=p.servings,m=new Map();
+  p.dishes.forEach(x=>x.ingredients.forEach(g=>{const key=g.item.toLowerCase().slice(0,60),o=m.get(key)||{key,item:g.item,de:g.de,amts:[]};if(g.amount)o.amts.push(scaleAmt(g.amount,n));if(!o.de&&g.de)o.de=g.de;m.set(key,o)}));
+  return [...m.values()].map(o=>{
+    const ps=o.amts.map(x=>x.trim().match(/^(\d+(?:[.,]\d+)?)\s*(г|мл|кг|л|шт\.?)$/i));
+    if(o.amts.length>1&&ps.every(Boolean)&&ps.every(q=>q[2].toLowerCase().replace('.','')===ps[0][2].toLowerCase().replace('.',''))){const sum=ps.reduce((t,q)=>t+parseFloat(q[1].replace(',','.')),0);o.amts=[String(r1(sum)).replace('.',',')+' '+ps[0][2]]}
+    return o;
+  });
+}
+function computeCheck(k){
+  const p=plans[k];if(!p)return;const n=p.servings,agg=new Map();
+  p.dishes.forEach(x=>x.ingredients.forEach(g=>{let gr=g.g;if(!(gr>0)){const m=String(g.amount||'').match(/^(\d+(?:[.,]\d+)?)\s*(г|мл)/);gr=m?parseFloat(m[1].replace(',','.')):0}const key=g.item.toLowerCase().slice(0,60),o=agg.get(key)||{item:g.item,g:0};o.g+=gr*n;agg.set(key,o)}));
+  const items=[];
+  for(const o of agg.values()){const pr=PRICES[o.item];if(!pr||!(o.g>0)){items.push({item:o.item,pack:'',qty:1,price:0,home:true});continue}items.push({item:o.item,pack:pr[1],qty:Math.max(1,Math.ceil(o.g/pr[2]-.05)),price:pr[3],home:false})}
+  p.check={n,items};savePlan(k);
+}
+function checkOf(k){const p=plans[k];return p&&p.check&&p.check.n===p.servings?p.check:null}
+function homeSet(k){return new Set(plans[k].home||[])}
+function checkTotal(k){const ck=checkOf(k);if(!ck)return 0;const hm=homeSet(k);return ck.items.filter(i=>!i.home&&!hm.has(i.item.toLowerCase().slice(0,60))).reduce((a,i)=>a+i.qty*i.price,0)}
+function openShop(k){
+  sh2k=k;s2mode={t:'shop',k};ensureCheck(k);
+  const p=plans[k],n=p.servings,L=shopList(k),got=new Set(p.got),hm=homeSet(k),ck=checkOf(k),est=p.dishes.reduce((a,x)=>a+x.cost,0)*n;
+  const need=new Map(L.map(o=>[o.key,o.amts.join(' + ')]));
+  const row=(key,box,name,sub,right)=>`<li><label><input type="checkbox" data-sk="${esc(box)}"${got.has(box)?' checked':''}><span>${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><b>${esc(right)}</b></label><button class="homeb" data-home="${esc(key)}" aria-label="Есть дома: ${esc(name)}">Дома</button></li>`;
+  const homeRows=items=>items.length?`<h4>Есть дома</h4><p class="muted" style="margin:0;font-size:13px">Не входит в список и сумму. Рецепты не меняются.</p><ul class="shop athome">${items.map(([key,name,sub])=>`<li><span>${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><button class="homeb back" data-unhome="${esc(key)}" aria-label="Вернуть в список: ${esc(name)}">Вернуть</button></li>`).join('')}</ul>`:'';
+  let h=`<p class="muted" style="margin:0">Меню на ${k===todKey()?'сегодня':'завтра'}. Галочка — уже в корзине. «Дома» — убрать из списка, если продукт уже есть.</p><div class="chips">${servChips(n)}</div>`;
+  if(ck){
+    const K=i=>i.item.toLowerCase().slice(0,60);
+    const buy=ck.items.filter(i=>!i.home&&!hm.has(K(i))),homeA=ck.items.filter(i=>!i.home&&hm.has(K(i))),usual=ck.items.filter(i=>i.home),tot=buy.reduce((a,i)=>a+i.qty*i.price,0);
+    h+=`<div class="kb">Примерно на кассе: <b>${eur0(tot)}</b><small>Целые упаковки из Kaufland на ${PPL(n)}${homeA.length?', без того, что есть дома':''}. Цены приблизительные.</small></div>
+    <ul class="shop">${buy.map(i=>{const nd=need.get(K(i));return row(K(i),'pk:'+K(i),i.item,i.pack+(nd?' · нужно '+nd:''),(i.qty>1?i.qty+' × ':'')+eur0(i.price))}).join('')}</ul>
+    ${buy.length?'':'<p class="muted" style="margin:0">Всё уже есть дома — покупать ничего не нужно.</p>'}
+    ${homeRows(homeA.map(i=>[K(i),i.item,need.get(K(i))||'']))}
+    ${usual.length?`<h4>Обычно есть дома</h4><p class="muted" style="margin:0">${usual.map(i=>esc(i.item)+(need.get(K(i))?' ('+esc(need.get(K(i)))+')':'')).join(', ')} — в сумму не входит.</p>`:''}`;
+  }else{
+    const buy=L.filter(o=>!hm.has(o.key)),homeA=L.filter(o=>hm.has(o.key));
+    h+=`<div class="kb">Продукты для блюд: <b>${eur(est)||'—'}</b><small>Стоимость того, что уйдёт в блюда на ${PPL(n)}.</small></div>
+    <ul class="shop">${buy.map(o=>row(o.key,o.key,o.item,o.de,o.amts.join(' + '))).join('')}</ul>
+    ${buy.length?'':'<p class="muted" style="margin:0">Всё уже есть дома — покупать ничего не нужно.</p>'}
+    ${homeRows(homeA.map(o=>[o.key,o.item,o.amts.join(' + ')]))}`;
+  }
+  h+=`<button class="btn ghost" id="shopCopy">Скопировать список</button>`;
+  open2('Покупки на '+PPL(n),h);
+}
+function shopText(k){
+  const p=plans[k],n=p.servings,got=new Set(p.got),hm=homeSet(k),ck=checkOf(k),K=i=>i.item.toLowerCase().slice(0,60);
+  if(ck){
+    const buy=ck.items.filter(i=>!i.home&&!hm.has(K(i)));
+    return 'Kaufland, на '+PPL(n)+':\n'+buy.filter(i=>!got.has('pk:'+K(i))).map(i=>'• '+i.pack+(i.qty>1?' × '+i.qty:'')+' — '+eur0(i.qty*i.price)).join('\n')+'\nИтого примерно: '+eur0(checkTotal(k));
+  }
+  return 'Kaufland, на '+PPL(n)+':\n'+shopList(k).filter(o=>!got.has(o.key)&&!hm.has(o.key)).map(o=>'• '+o.item+(o.de?' ('+o.de+')':'')+(o.amts.length?' — '+o.amts.join(' + '):'')).join('\n');
+}
+let gt=0;
+$('s2body').addEventListener('change',e=>{
+  const c=e.target.closest('[data-sk]');if(!c||!plans[sh2k])return;
+  const g=new Set(plans[sh2k].got);c.checked?g.add(c.dataset.sk):g.delete(c.dataset.sk);plans[sh2k].got=[...g];
+  const k=sh2k;clearTimeout(gt);gt=setTimeout(()=>savePlan(k),700);
+});
+$('s2body').addEventListener('click',e=>{
+  const sv=e.target.closest('[data-sv]'),sw=e.target.closest('[data-swap]'),lg=e.target.closest('[data-log]');
+  if(sv&&s2mode){setServ(s2mode.k,Number(sv.dataset.sv));return}
+  if(sw){swapDish(sw.dataset.k,Number(sw.dataset.swap));return}
+  if(lg){
+    const x=plans[lg.dataset.k]&&plans[lg.dataset.k].dishes[Number(lg.dataset.log)];if(!x)return;
+    close2();openSheet('new');setMeal(x.meal);
+    const w=x.w>0?x.w:100,f=100/w;
+    sh.plate=[{n:x.name,g:w,k:r1(x.kcal*f),p:r1(x.p*f),f:r1(x.f*f),c:r1(x.c*f),pc:0}];$('fname').value=x.name;sh.named=true;renderPlate();
+    msg('Запишется одна твоя порция в дневник за '+(keyOf(cur)===todKey()?'сегодня':cur.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}))+'. Если съел больше или меньше, поправь граммы.');return;
+  }
+  const hb=e.target.closest('[data-home]'),ub=e.target.closest('[data-unhome]');
+  if((hb||ub)&&plans[sh2k]){
+    const k=sh2k,hs=homeSet(k),key=(hb||ub).dataset[hb?'home':'unhome'];
+    hb?hs.add(key):hs.delete(key);plans[k].home=[...hs];savePlan(k);
+    const y=$('sheet2').scrollTop;openShop(k);$('sheet2').scrollTop=y;renderPlan();
+    toast(hb?'Убрано из списка — есть дома':'Вернул в список покупок');return;
+  }
+  if(e.target.closest('#shopCopy')&&plans[sh2k]){
+    const txt=shopText(sh2k);
+    try{navigator.clipboard.writeText(txt).then(()=>toast('Список скопирован — вставь в заметки или мессенджер'),()=>toast('Не получилось скопировать'))}catch(err){toast('Не получилось скопировать')}
+  }
+});
+$('s2Close').addEventListener('click',close2);
+$('plan').addEventListener('click',e=>{const b=e.target.closest('[data-rc]');if(b)openRecipe(planView,Number(b.dataset.rc))});
+$('planDays').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(b){planView=b.dataset.pk;renderPlan()}});
+$('planServ').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(b)setServ(planView,Number(b.dataset.sv))});
+$('planBtn').addEventListener('click',makePlan);
+$('shopBtn').addEventListener('click',()=>{if(plans[planView])openShop(planView)});
+
+/* ---------- мои продукты и копия данных ---------- */
+function renderMy(){
+  const n=my.items.length+my.dishes.length;
+  $('myTitle').textContent='Мои продукты и блюда'+(n?' · '+n:'');
+  $('mylist').innerHTML=n?my.dishes.map(d=>{const t=totParts(d.parts);return `<li><span><b>${esc(d.n)}</b><small>блюдо · ${Math.round(t.k)} ккал за ${Math.round(t.g)} г</small></span><button class="del" data-mydel="d:${esc(d.id)}" aria-label="Удалить: ${esc(d.n)}">×</button></li>`}).join('')+my.items.map(x=>`<li><span><b>${esc(x.n)}</b><small>${Math.round(x.k)} ккал · Б ${x.p} Ж ${x.f} У ${x.c} на 100 г${x.bc?' · штрихкод':''}</small></span><button class="del" data-mydel="m:${esc(x.id)}" aria-label="Удалить: ${esc(x.n)}">×</button></li>`).join(''):'<li><span class="muted">Пока пусто. Сюда попадают продукты со штрихкодом и с этикетки, а ещё блюда, которые ты запомнил.</span></li>';
+}
+$('mylist').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mydel]');if(!b)return;const [t,id]=b.dataset.mydel.split(':');
+  const arr=t==='d'?my.dishes:my.items,i=arr.findIndex(x=>x.id===id);if(i<0)return;const [rm]=arr.splice(i,1);saveMy();
+  toast('Удалено: '+rm.n,()=>{arr.splice(i,0,rm);saveMy()});
+});
+function renderData(){
+  $('dataWhere').textContent=db?'Дневник хранится в твоём аккаунте Claude. Копию можно перенести в офлайн-версию.':'Дневник хранится только на этом телефоне. Раз в пару недель нажимай «Сохранить копию» — пригодится, если сменишь телефон или почистишь браузер.';
+}
+async function collectAll(){
+  const out={app:'bunnyfit',v:2,exported:new Date().toISOString(),settings:{goal,prof},foods:my,days:{},plans:{}};
+  let keys=[];
+  if(db){const s=new Date(Math.max(new Date(2026,10,1).getTime(),Date.now()-400*864e5));for(const d=new Date();d>=s;d.setDate(d.getDate()-1))keys.push(keyOf(d))}
+  else keys=(await local.keys()).filter(k=>/^day-\d{4}-\d{2}-\d{2}$/.test(k)).map(k=>k.slice(4));
+  Object.keys(days).forEach(k=>{if(!keys.includes(k))keys.push(k)});
+  for(let i=0;i<keys.length;i+=20){
+    const part=keys.slice(i,i+20);
+    const res=await Promise.all(part.map(k=>loaded.has(k)?Promise.resolve({entries:days[k]||[]}):readDoc('day-'+k).catch(()=>null)));
+    part.forEach((k,j)=>{const e=(res[j]&&Array.isArray(res[j].entries)?res[j].entries:[]).map(clean).filter(Boolean);if(e.length)out.days[k]=e});
+  }
+  Object.keys(plans).forEach(k=>out.plans[k]=plans[k]);
+  return out;
+}
+$('expBtn').addEventListener('click',async()=>{
+  const b=$('expBtn');b.disabled=true;b.textContent='Собираю…';
+  try{
+    const data=await collectAll(),nd=Object.keys(data.days).length;
+    const name='bunnyfit-kopiya-'+todKey()+'.json',blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+    let shared=false;
+    if(dl){await dl.save({filename:name,data:JSON.stringify(data)});shared=true}
+    if(!shared)try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Копия Bunny Fit'});shared=true}}catch(e){if(e&&e.name==='AbortError')shared=true}
+    if(!shared){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+    toast('Копия готова: '+nd+' дн. в дневнике');
+  }catch(e){toast('Не получилось собрать копию')}
+  finally{b.disabled=false;b.textContent='Сохранить копию'}
+});
+$('impBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('impFile').click()}});
+$('impFile').addEventListener('change',async ev=>{
+  const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+  let j;try{j=JSON.parse(await f.text())}catch(e){j=null}
+  if(!j||j.app!=='bunnyfit'){toast('Это не файл копии Bunny Fit');return}
+  let nd=0,ne=0;const ds=j.days&&typeof j.days==='object'?j.days:{};
+  for(const k of Object.keys(ds).slice(0,2000)){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;
+    const inc=(Array.isArray(ds[k])?ds[k]:[]).slice(0,100).map(clean).filter(Boolean);if(!inc.length)continue;
+    let ex=days[k]||[];
+    if(!loaded.has(k)){try{const r=await readDoc('day-'+k);ex=(r&&Array.isArray(r.entries)?r.entries:[]).map(clean).filter(Boolean).concat(ex.filter(x=>!(r&&r.entries||[]).some(y=>y&&y.id===x.id)))}catch(e){}}
+    const add=inc.filter(x=>!ex.some(y=>y.id===x.id));if(!add.length){days[k]=ex;loaded.add(k);continue}
+    days[k]=ex.concat(add);loaded.add(k);nd++;ne+=add.length;writeDoc('day-'+k,{entries:days[k].slice()});
+  }
+  const st=j.settings;
+  if(st&&typeof st==='object'){const g=num(st.goal,6000);if(g>=800)goal=Math.round(g);applyProf(st.prof);writeDoc('settings',{goal,prof});$('goal').value=goal;$('avoid').value=prof.avoid;calcUI()}
+  const im=cleanMy(j.foods);
+  im.items.forEach(x=>{if(!my.items.some(y=>y.id===x.id||(x.bc&&y.bc===x.bc)||norm(y.n)===norm(x.n)))my.items.push(x)});
+  im.dishes.forEach(d=>{if(!my.dishes.some(y=>norm(y.n)===norm(d.n)))my.dishes.push(d)});
+  my.recent=my.recent.concat(im.recent.filter(x=>!my.recent.includes(x))).slice(0,15);saveMy();
+  if(j.plans&&typeof j.plans==='object')for(const k of [todKey(),tmrKey()]){const p=cleanPlan(j.plans[k]);if(p&&!plans[k]){plans[k]=p;savePlan(k)}}
+  render();renderPlan();
+  toast(ne?'Загружено: '+ne+' записей за '+nd+' дн.':'Новых записей в копии нет — настройки и продукты обновлены');
+});
+
+function applyProf(p){if(p&&typeof p==='object')prof={sex:p.sex==='f'?'f':'m',age:String(p.age??'').slice(0,5),h:String(p.h??'').slice(0,5),w:String(p.w??'').slice(0,5),act:ACTS.some(x=>x[0]===Number(p.act))?Number(p.act):1.375,aim:AIMS.some(x=>x[0]===p.aim)?p.aim:'keep',avoid:String(p.avoid??'').slice(0,120),meals:Array.isArray(p.meals)&&p.meals.some(m=>MEALS.includes(m))?MEALS.filter(m=>p.meals.includes(m)):MEALS.slice()}}
+async function init(){
+  const [d,u,s,w]=await Promise.all([use('db'),use('user'),use('sample'),use('downloads')]);dl=w||null;inClaude=!!(d||u||s||w);
+  if(inClaude){$('bcMain').hidden=$('bcBtn').hidden=true;$('bcMain').parentElement.style.gridTemplateColumns='1fr'}
+  try{uid=u&&u.id?await u.id():null}catch(e){uid=null}
+  db=d&&uid&&lsGet('mode')!=='local'?d:null;sample=s||null;
+  if(sample){try{canImg=typeof sample.limits==='function'?!!((await sample.limits())||{}).images:true}catch(e){canImg=false}}
+  try{const st=await readDoc('settings');const g=st&&num(st.goal,6000);if(g>=800)goal=Math.round(g);applyProf(st&&st.prof)}catch(e){}
+  try{my=cleanMy(await readDoc('foods'))}catch(e){}
+  $('goal').value=goal;$('avoid').value=prof.avoid;calcUI();renderMy();renderData();
+}
+render();renderMy();
+initP=init().catch(()=>{});
+initP.then(()=>{render();ensureWeek();loadPlans()});
+
+/* офлайн-версия: работает без сети и ставится на главный экран */
+if(!window.claude){try{
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  [['manifest','manifest.webmanifest'],['icon','icon-192.png'],['apple-touch-icon','apple-touch-icon.png']].forEach(([r,h])=>{const l=document.createElement('link');l.rel=r;l.href=h;document.head.appendChild(l)});
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+}catch(e){}}
+
+}
+</script>
+</body>
+</html>
